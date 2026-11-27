@@ -1,0 +1,5 @@
+# топик           число партиций
+user.registered         3
+user.registered.dlq     1
+token.revoked           3
+token.revoked.dlq       1
