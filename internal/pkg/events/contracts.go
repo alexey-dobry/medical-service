@@ -1,0 +1,13 @@
+package events
+
+const (
+	SourceAuth = "auth_service"
+	SourceUser = "user_service"
+)
+
+const (
+	TypeUserRegistered = "user.registered"
+	TypeTokenRevoked   = "token.revoked"
+)
+
+func DLQTopic(topic string) string { return topic + ".dlq" }
