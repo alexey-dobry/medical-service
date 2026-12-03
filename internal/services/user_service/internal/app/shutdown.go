@@ -15,12 +15,11 @@ func (a *app) shutdown(ctx context.Context) error {
 		errs = append(errs, fmt.Errorf("REST shutdown: %w", err))
 	}
 
-	if err := a.client.Close(); err != nil {
-		errs = append(errs, fmt.Errorf("auth client close: %w", err))
-	}
-
-	if err := a.store.Close(); err != nil {
-		errs = append(errs, fmt.Errorf("store close: %w", err))
+	for i := len(a.closers) - 1; i >= 0; i-- {
+		c := a.closers[i]
+		if err := c.fn(); err != nil {
+			errs = append(errs, fmt.Errorf("%s close: %w", c.name, err))
+		}
 	}
 
 	if err := errors.Join(errs...); err != nil {

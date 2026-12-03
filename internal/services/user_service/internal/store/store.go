@@ -8,6 +8,4 @@ type Store interface {
 	Search() SearchRepository
 
 	Photos() PhotosRepository
-
-	Close() error
 }

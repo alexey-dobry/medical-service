@@ -59,7 +59,3 @@ func (s *Store) Search() store.SearchRepository {
 func (s *Store) Photos() store.PhotosRepository {
 	return s.photosRepository
 }
-
-func (s *Store) Close() error {
-	return s.searchRepository.Close()
-}

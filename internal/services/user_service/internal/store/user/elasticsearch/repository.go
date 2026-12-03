@@ -19,7 +19,3 @@ func New(db *elasticsearch.Elasticsearch, logger logger.Logger, index string) st
 		logger: logger,
 	}
 }
-
-func (r *Repository) Close() error {
-	return r.db.Close()
-}

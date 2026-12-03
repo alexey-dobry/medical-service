@@ -39,8 +39,6 @@ type SearchRepository interface {
 	SearchDoctor(ctx context.Context, searchParams model.DoctorSearchParams) ([]uuid.UUID, error)
 
 	DeleteDoctor(ctx context.Context, ID uuid.UUID) error
-
-	Close() error
 }
 
 type PhotosRepository interface {
