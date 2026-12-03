@@ -6,7 +6,9 @@ import (
 	"os"
 	"time"
 
+	"github.com/alexey-dobry/medical-service/internal/pkg/kafka"
 	"github.com/alexey-dobry/medical-service/internal/pkg/logger/zap"
+	"github.com/alexey-dobry/medical-service/internal/pkg/outbox"
 	"github.com/alexey-dobry/medical-service/internal/pkg/validator"
 	client "github.com/alexey-dobry/medical-service/internal/services/user_service/internal/client/grpc"
 	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/server/rest"
@@ -16,6 +18,8 @@ import (
 )
 
 type Config struct {
+	Kafka  kafka.Config  `yaml:"kafka"`
+	Outbox outbox.Config `yaml:"outbox"`
 	Logger zap.Config    `yaml:"logger"`
 	REST   rest.Config   `yaml:"rest"`
 	Store  store.Config  `yaml:"store"`
