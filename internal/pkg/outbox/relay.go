@@ -102,7 +102,7 @@ func (r *Relay) PublishBatch(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, fmt.Errorf("begin: %w", err)
 	}
-	defer tx.Rollback(context.WithoutCancel(ctx)) // Если ошибка, то rollback
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }() // Если ошибка, то rollback
 
 	// Вычитываем данные из БД
 	rows, err := tx.Query(ctx, `
@@ -175,11 +175,14 @@ func (r *Relay) Cleanup(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("begin: %w", err)
 	}
-	defer tx.Rollback(context.WithoutCancel(ctx))
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
 
 	tag, err := tx.Exec(ctx, `
 		DELETE FROM outbox WHERE published_at < $1
 	`, time.Now().Add(-r.cfg.Retention))
+	if err != nil {
+		return fmt.Errorf("delete from outbox: %w", err)
+	}
 
 	if n := tag.RowsAffected(); n > 0 {
 		r.logger.Infof("removed %d published events", n)

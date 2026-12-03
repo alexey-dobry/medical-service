@@ -48,7 +48,7 @@ func (e Envelope) Decode(dst any) error {
 
 func Parse(data []byte) (Envelope, error) {
 	var e Envelope
-	if err := json.Unmarshal(data, e); err != nil {
+	if err := json.Unmarshal(data, &e); err != nil {
 		return Envelope{}, fmt.Errorf("events: parse envelope: %w", err)
 	}
 	if e.ID == uuid.Nil || e.Type == "" {
