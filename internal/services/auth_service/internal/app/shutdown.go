@@ -24,8 +24,12 @@ func (a *app) shutdown(ctx context.Context) error {
 		errs = append(errs, fmt.Errorf("gRPC shutdown: %w", grpcErr))
 	}
 
-	a.postgres.Close()
-	a.redis.Close()
+	for i := len(a.closers) - 1; i >= 0; i-- {
+		c := a.closers[i]
+		if err := c.fn(); err != nil {
+			errs = append(errs, fmt.Errorf("%s close: %w", c.name, err))
+		}
+	}
 
 	if err := errors.Join(errs...); err != nil {
 		a.logger.Warnf("app stopped with errors: %s", err)

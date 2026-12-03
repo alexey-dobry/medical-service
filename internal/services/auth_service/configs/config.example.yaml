@@ -4,6 +4,16 @@
 #   ADMIN_EMAIL, ADMIN_PASSWORD        - необязательный bootstrap-администратор
 # Переменные окружения переопределяют значения ниже.
 
+kafka:
+  brokers:
+    - kafka:9092
+  client_id: auth-service
+
+outbox:
+  interval: 500ms
+  batch_size: 100
+  retention: 168h
+
 shutdown_timeout: 8s
 
 logger:

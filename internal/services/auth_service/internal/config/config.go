@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/alexey-dobry/medical-service/internal/pkg/jwt"
+	"github.com/alexey-dobry/medical-service/internal/pkg/kafka"
 	"github.com/alexey-dobry/medical-service/internal/pkg/logger/zap"
+	"github.com/alexey-dobry/medical-service/internal/pkg/outbox"
 	"github.com/alexey-dobry/medical-service/internal/pkg/validator"
 	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/repository/blacklist"
 	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/repository/credentials"
@@ -22,6 +24,8 @@ type AdminConfig struct {
 }
 
 type Config struct {
+	Kafka                 kafka.Config       `yaml:"kafka"`
+	Outbox                outbox.Config      `yaml:"outbox"`
 	Logger                zap.Config         `yaml:"logger"`
 	GRPC                  grpc.Config        `yaml:"grpc"`
 	REST                  rest.Config        `yaml:"rest"`

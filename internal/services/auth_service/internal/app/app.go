@@ -14,8 +14,6 @@ import (
 	"github.com/alexey-dobry/medical-service/internal/pkg/jwt"
 	"github.com/alexey-dobry/medical-service/internal/pkg/logger"
 	"github.com/alexey-dobry/medical-service/internal/pkg/logger/zap"
-	"github.com/alexey-dobry/medical-service/internal/pkg/postgres"
-	"github.com/alexey-dobry/medical-service/internal/pkg/redis"
 	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/config"
 	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/repository/blacklist"
 	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/repository/credentials"
@@ -28,15 +26,23 @@ type App interface {
 	Run(context.Context) error
 }
 
+type closer struct {
+	name string
+	fn   func() error
+}
+
+func (a *app) onShutdown(name string, fn func() error) {
+	a.closers = append(a.closers, closer{name: name, fn: fn})
+}
+
 type app struct {
 	GRPCServer        *grpc.Server
 	RESTServer        *rest.RESTServer
 	GRPCServerAddress string
 	RESTServerAddress string
 
-	postgres *postgres.Postgres
-	redis    *redis.Redis
-	health   *health.Checker
+	health  *health.Checker
+	closers []closer
 
 	logger          logger.Logger
 	shutdownTimeout time.Duration
@@ -52,25 +58,27 @@ func New(cfg config.Config) App {
 	a.RESTServerAddress = fmt.Sprintf(":%d", cfg.REST.Port)
 	a.shutdownTimeout = cfg.ShutdownTimeout
 
-	a.postgres, err = connectToPostgres(cfg.CredentialsRepository, a.logger)
+	pg, err := connectToPostgres(cfg.CredentialsRepository, a.logger)
 	if err != nil {
 		a.logger.Fatalf("Failed to connect to postgres: %s", err)
 	}
+	a.onShutdown("postgres", func() error { pg.Close(); return nil })
 
-	a.redis, err = connectToRedis(cfg.BlacklistRepository, a.logger)
+	rd, err := connectToRedis(cfg.BlacklistRepository, a.logger)
 	if err != nil {
 		a.logger.Fatalf("Failed to connect to redis: %s", err)
 	}
+	a.onShutdown("redis", func() error { rd.Close(); return nil })
 
 	a.health = health.New(2*time.Second,
-		health.Check{Name: "postgres", Critical: true, Fn: a.postgres.Ping},
-		health.Check{Name: "redis", Critical: true, Fn: a.redis.Ping},
+		health.Check{Name: "postgres", Critical: true, Fn: pg.Ping},
+		health.Check{Name: "redis", Critical: true, Fn: rd.Ping},
 	)
 
 	a.health.SetReady(true)
 
-	credentialsRepo := credentials.NewCredentialsRepository(a.postgres)
-	blacklistRepo := blacklist.NewBlacklistRepository(a.redis)
+	credentialsRepo := credentials.NewCredentialsRepository(pg)
+	blacklistRepo := blacklist.NewBlacklistRepository(rd)
 
 	bootstrapCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	created, err := ensureAdmin(bootstrapCtx, credentialsRepo, cfg.Admin)
