@@ -1,10 +1,21 @@
 package model
 
 import (
+	"errors"
 	"time"
 
 	"github.com/alexey-dobry/medical-service/internal/pkg/validator"
 )
+
+type Status string
+
+const (
+	StatusPending Status = "pending"
+	StatusActive  Status = "active"
+	StatusFailed  Status = "failed"
+)
+
+var ErrInvalidTransition = errors.New("invalid status transition")
 
 type User struct {
 	ID         string    `validate:"required,uuid"`
@@ -16,6 +27,7 @@ type User struct {
 	Sex        string    `validate:"required"`
 	BirthDate  time.Time `validate:"required"`
 	PhotoID    string    `validate:"omitempty,uuid"`
+	Status     Status    `validate:"required"`
 }
 
 func (u *User) Validate() error {
