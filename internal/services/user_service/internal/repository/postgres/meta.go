@@ -1,4 +1,4 @@
-package meta
+package postgres
 
 import (
 	"context"
@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (r *Repository) Create(ctx context.Context, photo model.Photo) error {
-	_, err := r.db.Pool.Exec(ctx,
+func (r *MetaRepository) Create(ctx context.Context, photo model.Photo) error {
+	_, err := r.db.Executor(ctx).Exec(ctx,
 		"INSERT INTO photo_meta (id,name,mime_type,size,user_id,storage_key) VALUES ($1,$2,$3,$4,$5,$6)",
 		photo.ID,
 		photo.Name,
@@ -28,8 +28,8 @@ func (r *Repository) Create(ctx context.Context, photo model.Photo) error {
 	return nil
 }
 
-func (r *Repository) GetByID(ctx context.Context, ID uuid.UUID) (model.Photo, error) {
-	row := r.db.Pool.QueryRow(ctx, "SELECT id,name,mime_type,size,user_id,storage_key FROM photo_meta WHERE id = $1", ID)
+func (r *MetaRepository) GetByID(ctx context.Context, ID uuid.UUID) (model.Photo, error) {
+	row := r.db.Executor(ctx).QueryRow(ctx, "SELECT id,name,mime_type,size,user_id,storage_key FROM photo_meta WHERE id = $1", ID)
 
 	var p model.Photo
 	err := row.Scan(&p.ID, &p.Name, &p.MimeType, &p.Size, &p.UserID, &p.StorageKey)
@@ -44,9 +44,9 @@ func (r *Repository) GetByID(ctx context.Context, ID uuid.UUID) (model.Photo, er
 
 // DeleteByUserID удаляет метаданные фото пользователя и возвращает ключ
 // объекта в хранилище, чтобы вызывающий мог удалить сам файл.
-func (r *Repository) DeleteByUserID(ctx context.Context, userID uuid.UUID) (string, error) {
+func (r *MetaRepository) DeleteByUserID(ctx context.Context, userID uuid.UUID) (string, error) {
 	var key string
-	err := r.db.Pool.QueryRow(ctx, "DELETE FROM photo_meta WHERE user_id = $1 RETURNING storage_key", userID).Scan(&key)
+	err := r.db.Executor(ctx).QueryRow(ctx, "DELETE FROM photo_meta WHERE user_id = $1 RETURNING storage_key", userID).Scan(&key)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", repository.ErrNotFound
 	} else if err != nil {
