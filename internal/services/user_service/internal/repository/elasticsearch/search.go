@@ -10,12 +10,10 @@ import (
 
 	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/domain/model"
 	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/repository"
-	"github.com/google/uuid"
 )
 
 func (r *Repository) AddDoctor(ctx context.Context, doctorData model.DoctorSearchParams) error {
 	doc := map[string]interface{}{
-		"id":          doctorData.ID,
 		"first_name":  doctorData.FirstName,
 		"middle_name": doctorData.MiddleName,
 		"last_name":   doctorData.LastName,
@@ -48,10 +46,10 @@ func (r *Repository) AddDoctor(ctx context.Context, doctorData model.DoctorSearc
 	return nil
 }
 
-func (r *Repository) DeleteDoctor(ctx context.Context, ID uuid.UUID) error {
+func (r *Repository) DeleteDoctor(ctx context.Context, id string) error {
 	res, err := r.db.Client.Delete(
 		r.index,
-		ID.String(),
+		id,
 		r.db.Client.Delete.WithContext(ctx),
 		r.db.Client.Delete.WithRefresh("true"),
 	)
@@ -72,7 +70,7 @@ func (r *Repository) DeleteDoctor(ctx context.Context, ID uuid.UUID) error {
 
 }
 
-func (r *Repository) SearchDoctor(ctx context.Context, searchParams model.DoctorSearchParams) ([]uuid.UUID, error) {
+func (r *Repository) SearchDoctor(ctx context.Context, searchParams model.DoctorSearchParams) ([]string, error) {
 	query := buildSearchQuery(searchParams)
 	body, err := json.Marshal(query)
 	if err != nil {
@@ -106,13 +104,9 @@ func (r *Repository) SearchDoctor(ctx context.Context, searchParams model.Doctor
 		return nil, fmt.Errorf("searchDoctor: decode response: %w", err)
 	}
 
-	ids := make([]uuid.UUID, 0, len(result.Hits.Hits))
+	ids := make([]string, 0, len(result.Hits.Hits))
 	for _, hit := range result.Hits.Hits {
-		id, err := uuid.Parse(hit.Source.ID)
-		if err != nil {
-			return nil, fmt.Errorf("searchDoctor: parse uuid %q: %w", hit.Source.ID, err)
-		}
-		ids = append(ids, id)
+		ids = append(ids, hit.Source.ID)
 	}
 
 	return ids, nil
