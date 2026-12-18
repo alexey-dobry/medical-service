@@ -10,8 +10,6 @@ import (
 
 const cookieName = "accessToken"
 
-// TokenValidator — любая стратегия проверки: локальная (LocalValidator)
-// или удалённая через gRPC (fallback в user_service).
 type TokenValidator interface {
 	ValidateAccessToken(ctx context.Context, token string) (Identity, error)
 }
