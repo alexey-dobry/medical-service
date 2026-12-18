@@ -4,26 +4,26 @@ import (
 	"context"
 	"net"
 
+	"github.com/alexey-dobry/medical-service/internal/pkg/authmw"
 	"github.com/alexey-dobry/medical-service/internal/pkg/health"
 	"github.com/alexey-dobry/medical-service/internal/pkg/logger"
-	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/handlers/rest/middleware"
 
 	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/usecase"
 	"github.com/gofiber/fiber/v2"
 )
 
 type RESTServer struct {
-	fiberApp        *fiber.App
+	fiberApp *fiber.App
+
 	registration    *usecase.Registration
 	photo           *usecase.Photo
 	profile         *usecase.Profile
 	doctorDirectory *usecase.DoctorDirectory
 	doctorAdmin     *usecase.DoctorAdmin
 
-	tokenValidator middleware.TokenValidator
+	tokenValidator authmw.TokenValidator
 
-	logger logger.Logger
-
+	logger        logger.Logger
 	healthChecker *health.Checker
 
 	secureCookies bool
@@ -32,7 +32,7 @@ type RESTServer struct {
 func New(
 	logger logger.Logger,
 	registration *usecase.Registration,
-	tokenValidator middleware.TokenValidator,
+	tokenValidator authmw.TokenValidator,
 	health *health.Checker,
 	cfg Config,
 ) *RESTServer {
@@ -43,13 +43,12 @@ func New(
 	})
 
 	s := &RESTServer{
-		fiberApp:         fiberApp,
-		registration:     registration,
-		middlewareConfig: cfg.MiddlewareConfig,
-		tokenValidator:   tokenValidator,
-		logger:           logger.WithFields("layer", "rest server"),
-		healthChecker:    health,
-		secureCookies:    !cfg.InsecureCookies,
+		fiberApp:       fiberApp,
+		registration:   registration,
+		tokenValidator: tokenValidator,
+		logger:         logger.WithFields("layer", "rest server"),
+		healthChecker:  health,
+		secureCookies:  !cfg.InsecureCookies,
 	}
 
 	s.initRoutes()

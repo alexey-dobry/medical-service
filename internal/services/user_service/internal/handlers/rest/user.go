@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/handlers/rest/middleware"
+	"github.com/alexey-dobry/medical-service/internal/pkg/authmw"
 	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/usecase"
 	"github.com/gofiber/fiber/v2"
 )
@@ -195,12 +195,12 @@ func (s *RESTServer) handleGetMyProfile() fiber.Handler {
 	}
 
 	return func(c *fiber.Ctx) error {
-		identity, err := middleware.IdentityFrom(c)
+		identity, err := authmw.IdentityFrom(c)
 		if err != nil {
 			return c.SendStatus(fiber.StatusUnauthorized)
 		}
 
-		patient, err := s.profile.Get(c.UserContext(), identity.UserID)
+		patient, err := s.profile.Get(c.UserContext(), identity.UserID.String())
 		if err != nil {
 			s.logger.Errorf("Failed to get patient profile: %w", err)
 			return c.SendStatus(fiber.StatusInternalServerError)
@@ -229,7 +229,7 @@ func (s *RESTServer) handleGetMyProfile() fiber.Handler {
 
 func (s *RESTServer) handleUpdateProfile() fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		identity, err := middleware.IdentityFrom(c)
+		identity, err := authmw.IdentityFrom(c)
 		if err != nil {
 			return c.SendStatus(fiber.StatusUnauthorized)
 		}
@@ -239,7 +239,7 @@ func (s *RESTServer) handleUpdateProfile() fiber.Handler {
 			return errorJSON(c, fiber.StatusBadRequest, "invalid request body")
 		}
 
-		err = s.profile.Update(c.UserContext(), identity.UserID, updateDTO)
+		err = s.profile.Update(c.UserContext(), identity.UserID.String(), updateDTO)
 		if err != nil {
 			s.logger.Errorf("Failed to o update user data: %w", err)
 			return errorJSON(c, fiber.StatusInternalServerError, "Failed to update user data")
