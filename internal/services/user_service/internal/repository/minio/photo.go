@@ -83,6 +83,16 @@ func (r *Repository) Stat(ctx context.Context, key string) (model.StorageObjectI
 	}, nil
 }
 
-func (r *Repository) Copy(ctx context.Context, key, src, dst string) error {
+func (r *Repository) Move(ctx context.Context, src, dst string) error {
+	_, err := r.db.CopyObject(ctx,
+		minio.CopyDestOptions{Bucket: r.bucket, Object: dst},
+		minio.CopySrcOptions{Bucket: r.bucket, Object: src},
+	)
+	if err != nil {
+		return nil
+	}
+
+	r.db.RemoveObject(ctx, r.bucket, src, minio.RemoveObjectOptions{})
+
 	return nil
 }
