@@ -2,6 +2,7 @@ package rest
 
 import (
 	"context"
+	"fmt"
 	"net"
 
 	"github.com/alexey-dobry/medical-service/internal/pkg/authmw"
@@ -12,7 +13,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-type RESTServer struct {
+type Server struct {
 	fiberApp *fiber.App
 
 	registration    *usecase.Registration
@@ -27,28 +28,38 @@ type RESTServer struct {
 	healthChecker *health.Checker
 
 	secureCookies bool
+	address       string
 }
 
 func New(
 	logger logger.Logger,
 	registration *usecase.Registration,
+	photo *usecase.Photo,
+	profile *usecase.Profile,
+	doctorDirectory *usecase.DoctorDirectory,
+	doctorAdmin *usecase.DoctorAdmin,
 	tokenValidator authmw.TokenValidator,
 	health *health.Checker,
 	cfg Config,
-) *RESTServer {
+) *Server {
 	fiberApp := fiber.New(fiber.Config{
 		ReadTimeout:  cfg.ReadTimeout,
 		WriteTimeout: cfg.WriteTimeout,
 		IdleTimeout:  cfg.IdleTimeout,
 	})
 
-	s := &RESTServer{
-		fiberApp:       fiberApp,
-		registration:   registration,
-		tokenValidator: tokenValidator,
-		logger:         logger.WithFields("layer", "rest server"),
-		healthChecker:  health,
-		secureCookies:  !cfg.InsecureCookies,
+	s := &Server{
+		fiberApp:        fiberApp,
+		registration:    registration,
+		photo:           photo,
+		profile:         profile,
+		doctorDirectory: doctorDirectory,
+		doctorAdmin:     doctorAdmin,
+		tokenValidator:  tokenValidator,
+		logger:          logger.WithFields("layer", "rest server"),
+		healthChecker:   health,
+		secureCookies:   !cfg.InsecureCookies,
+		address:         fmt.Sprintf(":%d", cfg.Port),
 	}
 
 	s.initRoutes()
@@ -56,30 +67,14 @@ func New(
 	return s
 }
 
-func (s *RESTServer) Listener(listener net.Listener) error {
+func (s *Server) Listener(listener net.Listener) error {
 	return s.fiberApp.Listener(listener)
 }
 
-func (s *RESTServer) setAuthCookies(c *fiber.Ctx, accessToken, refreshToken string) {
-	c.Cookie(&fiber.Cookie{
-		Name:     "refreshToken",
-		Value:    refreshToken,
-		HTTPOnly: true,
-		Secure:   s.secureCookies,
-		SameSite: "Strict",
-		Path:     "/auth",
-	})
-
-	c.Cookie(&fiber.Cookie{
-		Name:     "accessToken",
-		Value:    accessToken,
-		HTTPOnly: true,
-		Secure:   s.secureCookies,
-		SameSite: "Strict",
-		Path:     "/",
-	})
+func (s *Server) Shutdown(ctx context.Context) error {
+	return s.fiberApp.ShutdownWithContext(ctx)
 }
 
-func (s *RESTServer) Shutdown(ctx context.Context) error {
-	return s.fiberApp.ShutdownWithContext(ctx)
+func (s *Server) GetAddress() string {
+	return s.address
 }

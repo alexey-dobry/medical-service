@@ -14,7 +14,7 @@ import (
 
 const minPasswordLength = 8
 
-func (s *RESTServer) handleCreatePatientProfile() fiber.Handler {
+func (s *Server) handleCreatePatientProfile() fiber.Handler {
 	type registerRequest struct {
 		FirstName  string `json:"name"`
 		LastName   string `json:"surname"`
@@ -92,7 +92,7 @@ func (s *RESTServer) handleCreatePatientProfile() fiber.Handler {
 	}
 }
 
-func (s *RESTServer) handleCreateDoctor() fiber.Handler {
+func (s *Server) handleCreateDoctor() fiber.Handler {
 	type createDoctorRequest struct {
 		FirstName      string   `json:"first_name"`
 		MiddleName     string   `json:"middle_name"`
@@ -182,7 +182,7 @@ func (s *RESTServer) handleCreateDoctor() fiber.Handler {
 	}
 }
 
-func (s *RESTServer) handleGetMyProfile() fiber.Handler {
+func (s *Server) handleGetMyProfile() fiber.Handler {
 	type getMyProfileResponse struct {
 		Name            string `json:"name"`
 		LastName        string `json:"surname"`
@@ -227,7 +227,7 @@ func (s *RESTServer) handleGetMyProfile() fiber.Handler {
 	}
 }
 
-func (s *RESTServer) handleUpdateProfile() fiber.Handler {
+func (s *Server) handleUpdateProfile() fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		identity, err := authmw.IdentityFrom(c)
 		if err != nil {
@@ -249,7 +249,7 @@ func (s *RESTServer) handleUpdateProfile() fiber.Handler {
 	}
 }
 
-func (s *RESTServer) handleSearchDoctors() fiber.Handler {
+func (s *Server) handleSearchDoctors() fiber.Handler {
 	type doctorPreview struct {
 		ID             string `json:"id"`
 		Name           string `json:"name"`
@@ -308,7 +308,7 @@ func (s *RESTServer) handleSearchDoctors() fiber.Handler {
 	}
 }
 
-func (s *RESTServer) handleGetDoctorCard() fiber.Handler {
+func (s *Server) handleGetDoctorCard() fiber.Handler {
 	type response struct {
 		ID             string   `json:"id"`
 		Name           string   `json:"name"`
@@ -350,7 +350,7 @@ func (s *RESTServer) handleGetDoctorCard() fiber.Handler {
 	}
 }
 
-func (s *RESTServer) handleDeleteDoctor() fiber.Handler {
+func (s *Server) handleDeleteDoctor() fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		doctorID := c.Params("doctor_id")
 
