@@ -6,7 +6,7 @@ import "github.com/alexey-dobry/medical-service/internal/pkg/validator"
 type DoctorAdditionalData struct {
 	UserID         string   `validate:"required,uuid"`
 	Specialty      string   `validate:"required,max=15"`
-	WorkExperience int      `validate:"required,min=1,max=40"`
+	WorkExperience int      `validate:"required,min=1,max=50"`
 	Description    string   `validate:"required,max=255"`
 	Services       []string `validate:"required"`
 }
