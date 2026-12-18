@@ -12,12 +12,9 @@ import (
 )
 
 // Handler обрабатывает одно событие. Вернул nil — сообщение считается
-// обработанным и его offset будет закоммичен. Сообщение может прийти
-// повторно, поэтому обработчик должен быть идемпотентным (см. pkg/inbox).
+// обработанным и его offset будет закоммичен.
 type Handler func(ctx context.Context, env events.Envelope) error
 
-// ErrPermanent помечает ошибку, которую бессмысленно повторять
-// (например, в событии невалидные данные). Такое сообщение сразу уходит в DLQ.
 var ErrPermanent = errors.New("permanent error")
 
 func Permanent(err error) error { return fmt.Errorf("%w: %w", ErrPermanent, err) }
@@ -42,11 +39,8 @@ func NewConsumer(cfg Config, ccfg ConsumerConfig, topics []string, handler Handl
 		kgo.ClientID(cfg.ClientID),
 		kgo.ConsumerGroup(ccfg.Group),
 		kgo.ConsumeTopics(topics...),
-		// Новая группа читает топик с начала, а не только новые сообщения.
 		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
-		// Коммитим сами и только после успешной обработки: at-least-once.
 		kgo.DisableAutoCommit(),
-		// Пока обрабатываем пачку, партиции у нас не отберут.
 		kgo.BlockRebalanceOnPoll(),
 	)
 	if err != nil {
