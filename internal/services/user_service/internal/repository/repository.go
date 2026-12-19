@@ -9,6 +9,10 @@ import (
 	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/domain/model"
 )
 
+type InboxRepository interface {
+	Claim(ctx context.Context, consumer string, eventID string) error
+}
+
 type UserRepository interface {
 	AddPatient(ctx context.Context, userData model.User, envelope json.RawMessage) error
 
@@ -21,6 +25,8 @@ type UserRepository interface {
 	DeleteUser(ctx context.Context, id string, envelope json.RawMessage) error
 
 	UpdateUser(ctx context.Context, id string, data map[string]interface{}) error
+
+	SetState(ctx context.Context, id string, from, to model.Status) error
 }
 
 type MetaRepository interface {

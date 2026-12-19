@@ -10,9 +10,16 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+const (
+	insertPhotoMetaQuery         = `INSERT INTO photo_meta (id,name,mime_type,size,user_id,storage_key) VALUES ($1,$2,$3,$4,$5,$6)`
+	selectPhotoMetaBySelfIDQuery = `SELECT id,name,mime_type,size,user_id,storage_key FROM photo_meta WHERE id = $1`
+	selectPhotoMetaByUserIDQuery = `SELECT id,name,mime_type,size,user_id,storage_key FROM photo_meta WHERE user_id = $1`
+	deletePhotoMetaByUserIDQuery = `DELETE FROM photo_meta WHERE user_id = $1 RETURNING storage_key`
+)
+
 func (r *MetaRepository) Create(ctx context.Context, photo model.Photo) error {
 	_, err := r.db.Executor(ctx).Exec(ctx,
-		"INSERT INTO photo_meta (id,name,mime_type,size,user_id,storage_key) VALUES ($1,$2,$3,$4,$5,$6)",
+		insertPhotoMetaQuery,
 		photo.ID,
 		photo.Name,
 		photo.MimeType,
@@ -28,7 +35,7 @@ func (r *MetaRepository) Create(ctx context.Context, photo model.Photo) error {
 }
 
 func (r *MetaRepository) GetByID(ctx context.Context, id string) (model.Photo, error) {
-	row := r.db.Executor(ctx).QueryRow(ctx, "SELECT id,name,mime_type,size,user_id,storage_key FROM photo_meta WHERE id = $1", id)
+	row := r.db.Executor(ctx).QueryRow(ctx, selectPhotoMetaBySelfIDQuery, id)
 
 	var p model.Photo
 	err := row.Scan(&p.ID, &p.Name, &p.MimeType, &p.Size, &p.UserID, &p.StorageKey)
@@ -42,7 +49,7 @@ func (r *MetaRepository) GetByID(ctx context.Context, id string) (model.Photo, e
 }
 
 func (r *MetaRepository) GetByUserID(ctx context.Context, userId string) (model.Photo, error) {
-	row := r.db.Executor(ctx).QueryRow(ctx, "SELECT id,name,mime_type,size,user_id,storage_key FROM photo_meta WHERE user_id = $1", userId)
+	row := r.db.Executor(ctx).QueryRow(ctx, selectPhotoMetaByUserIDQuery, userId)
 
 	var p model.Photo
 	err := row.Scan(&p.ID, &p.Name, &p.MimeType, &p.Size, &p.UserID, &p.StorageKey)
@@ -59,7 +66,7 @@ func (r *MetaRepository) GetByUserID(ctx context.Context, userId string) (model.
 // объекта в хранилище, чтобы вызывающий мог удалить сам файл.
 func (r *MetaRepository) DeleteByUserID(ctx context.Context, userID string) (string, error) {
 	var key string
-	err := r.db.Executor(ctx).QueryRow(ctx, "DELETE FROM photo_meta WHERE user_id = $1 RETURNING storage_key", userID).Scan(&key)
+	err := r.db.Executor(ctx).QueryRow(ctx, deletePhotoMetaByUserIDQuery, userID).Scan(&key)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", repository.ErrNotFound
 	} else if err != nil {

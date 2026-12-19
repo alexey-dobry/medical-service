@@ -19,6 +19,7 @@ const (
 	insertDoctorQuery     = `INSERT INTO doctors (user_id,specialty,work_experience,description,services) VALUES ($1,$2,$3,$4,$5)`
 	selectUserQuery       = `SELECT id,first_name,middle_name,last_name,phone,email,sex,birth_date,COALESCE(photo_id::text,'') FROM users WHERE id = $1`
 	selectDoctorQuery     = `SELECT specialty, work_experience, description, services FROM doctors WHERE user_id = $1`
+	setStateQuery         = `UPDATE users SET state = $3 WHERE id = $1 AND state = $2`
 	deleteUserQuery       = `DELETE FROM users WHERE id = $1`
 )
 
@@ -179,5 +180,16 @@ func (r *UserRepository) DeleteUser(ctx context.Context, id string, envelope jso
 		return err
 	}
 
+	return nil
+}
+
+func (r *UserRepository) SetState(ctx context.Context, id string, from, to model.Status) error {
+	tag, err := r.db.Executor(ctx).Exec(ctx, setStateQuery, id, from, to)
+	if err != nil {
+		return fmt.Errorf("set state: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return repository.ErrNotFound
+	}
 	return nil
 }

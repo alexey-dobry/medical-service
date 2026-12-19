@@ -36,3 +36,15 @@ func NewMetaRepository(db TxManager, logger logger.Logger) *MetaRepository {
 		logger: logger,
 	}
 }
+
+type InboxRepository struct {
+	db     TxManager
+	logger logger.Logger
+}
+
+func NewInboxRepository(db TxManager, logger logger.Logger) *InboxRepository {
+	return &InboxRepository{
+		db:     db,
+		logger: logger,
+	}
+}
