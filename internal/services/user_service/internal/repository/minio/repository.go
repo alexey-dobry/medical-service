@@ -16,7 +16,7 @@ type Repository struct {
 	logger    logger.Logger
 }
 
-func New(db, presigner *minio.Client, logger logger.Logger, bucket string, urlExpiry time.Duration) *Repository {
+func NewPhotoRepository(db, presigner *minio.Client, logger logger.Logger, bucket string, urlExpiry time.Duration) *Repository {
 	return &Repository{
 		db:        db,
 		presigner: presigner,

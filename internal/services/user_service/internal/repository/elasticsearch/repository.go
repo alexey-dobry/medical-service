@@ -11,7 +11,7 @@ type Repository struct {
 	logger logger.Logger
 }
 
-func New(db *elasticsearch.Elasticsearch, logger logger.Logger, index string) *Repository {
+func NewSearchRepository(db *elasticsearch.Elasticsearch, logger logger.Logger, index string) *Repository {
 	return &Repository{
 		db:     db,
 		index:  index,

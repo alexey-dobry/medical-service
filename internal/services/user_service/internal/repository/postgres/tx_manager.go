@@ -30,17 +30,22 @@ func txFromCtx(ctx context.Context) (pgx.Tx, bool) {
 	return tx, ok
 }
 
+type TxManager interface {
+	Executor(ctx context.Context) Executor
+	Do(ctx context.Context, fn func(ctx context.Context) error) error
+}
+
 // TxManager управляет транзакциями
-type TxManager struct {
+type txManager struct {
 	pool *pgxpool.Pool
 }
 
-func NewTxManager(pool *pgxpool.Pool) *TxManager {
-	return &TxManager{pool: pool}
+func NewTxManager(pool *pgxpool.Pool) *txManager {
+	return &txManager{pool: pool}
 }
 
 // Executor возвращает транзакцию из контекста, а если её нет, то пул
-func (m *TxManager) Executor(ctx context.Context) Executor {
+func (m *txManager) Executor(ctx context.Context) Executor {
 	if tx, ok := txFromCtx(ctx); ok {
 		return tx
 	}
@@ -48,7 +53,7 @@ func (m *TxManager) Executor(ctx context.Context) Executor {
 }
 
 // Do выполняет fn в транзакции
-func (m *TxManager) Do(ctx context.Context, fn func(ctx context.Context) error) error {
+func (m *txManager) Do(ctx context.Context, fn func(ctx context.Context) error) error {
 	// Уже внутри транзакции: просто переиспользуем её
 	if _, ok := txFromCtx(ctx); ok {
 		return fn(ctx)

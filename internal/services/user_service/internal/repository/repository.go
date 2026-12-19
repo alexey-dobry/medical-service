@@ -10,7 +10,7 @@ import (
 )
 
 type InboxRepository interface {
-	Claim(ctx context.Context, consumer string, eventID string) error
+	Claim(ctx context.Context, consumer string, eventID string) (bool, error)
 }
 
 type UserRepository interface {
