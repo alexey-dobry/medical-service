@@ -9,8 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func New(url string, cfg PostgresConfig) (*pgxpool.Pool, error) {
-	poolConfig, err := pgxpool.ParseConfig(url)
+func New(cfg Config) (*pgxpool.Pool, error) {
+	poolConfig, err := pgxpool.ParseConfig(cfg.Url)
 	if err != nil {
 		return nil, fmt.Errorf("postgres - New() - failed to parse conn url: %w", err)
 	}
