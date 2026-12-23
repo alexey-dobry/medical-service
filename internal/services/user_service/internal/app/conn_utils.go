@@ -10,30 +10,12 @@ import (
 
 	"github.com/alexey-dobry/medical-service/internal/pkg/elasticsearch"
 	"github.com/alexey-dobry/medical-service/internal/pkg/logger"
-	"github.com/alexey-dobry/medical-service/internal/pkg/postgres"
 	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/domain/model"
-	mn "github.com/alexey-dobry/medical-service/internal/services/user_service/internal/store/user/minio"
-	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/store/user/pg"
+	elasticsearch_repository "github.com/alexey-dobry/medical-service/internal/services/user_service/internal/repository/elasticsearch"
+	mn "github.com/alexey-dobry/medical-service/internal/services/user_service/internal/repository/minio"
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 )
-
-func connectToPostgres(cfg pg.Config, logger logger.Logger) (*postgres.Postgres, error) {
-	logger = logger.WithFields("layer", "pg_store")
-
-	db, err := postgres.New(cfg.URL,
-		postgres.MaxPoolSize(cfg.MaxPoolSize),
-		postgres.ConnAttempts(cfg.ConnAttempts),
-		postgres.ConnTimeout(cfg.ConnTimeout),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("failed to establish connection: %w", err)
-	}
-
-	logger.Info("connection established")
-
-	return db, nil
-}
 
 func connectToMinio(cfg mn.Config, logger logger.Logger) (*minio.Client, *minio.Client, error) {
 	logger = logger.WithFields("layer", "minio_store")
@@ -89,7 +71,7 @@ func connectToMinio(cfg mn.Config, logger logger.Logger) (*minio.Client, *minio.
 	return db, presigner, nil
 }
 
-func connectToElasticsearch(cfg elasticsearch.ElasticsearchConfig, doctorIndex string, logger logger.Logger) (*elasticsearch.Elasticsearch, error) {
+func connectToElasticsearch(cfg elasticsearch_repository.Config, logger logger.Logger) (*elasticsearch.Elasticsearch, error) {
 	logger = logger.WithFields("layer", "elasticsearch_store")
 
 	client, err := elasticsearch.New(
@@ -111,7 +93,7 @@ func connectToElasticsearch(cfg elasticsearch.ElasticsearchConfig, doctorIndex s
 		return nil, fmt.Errorf("failed to ping: %w", err)
 	}
 
-	err = initDoctorsIndex(client, doctorIndex)
+	err = initDoctorsIndex(client, cfg.DoctorIndex)
 	if err != nil {
 		return nil, fmt.Errorf("failed to init database: %w", err)
 	}

@@ -7,15 +7,22 @@ import (
 	"net"
 	"time"
 
+	"github.com/alexey-dobry/medical-service/internal/pkg/authmw"
 	"github.com/alexey-dobry/medical-service/internal/pkg/health"
+	"github.com/alexey-dobry/medical-service/internal/pkg/jwt"
+	"github.com/alexey-dobry/medical-service/internal/pkg/jwt/keyfetch"
+	"github.com/alexey-dobry/medical-service/internal/pkg/kafka"
 	"github.com/alexey-dobry/medical-service/internal/pkg/logger"
 	"github.com/alexey-dobry/medical-service/internal/pkg/logger/zap"
-	grpcClient "github.com/alexey-dobry/medical-service/internal/services/user_service/internal/client/grpc"
+	"github.com/alexey-dobry/medical-service/internal/pkg/postgres"
+	"github.com/alexey-dobry/medical-service/internal/pkg/relay"
 	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/config"
-	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/server/rest"
-	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/server/rest/middleware"
-	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/service"
-	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/store/user"
+	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/repository/elasticsearch"
+	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/repository/minio"
+	postgres_repository "github.com/alexey-dobry/medical-service/internal/services/user_service/internal/repository/postgres"
+	kafka_handler "github.com/alexey-dobry/medical-service/internal/services/user_service/internal/transport/kafka"
+	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/transport/rest"
+	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/usecase"
 )
 
 type App interface {
@@ -27,13 +34,10 @@ type closer struct {
 	fn   func() error
 }
 
-func (a *app) onShutdown(name string, fn func() error) {
-	a.closers = append(a.closers, closer{name: name, fn: fn})
-}
-
 type app struct {
-	RESTServer        *rest.RESTServer
-	RESTServerAddress string
+	rest          *rest.Server
+	kafkaConsumer *kafka.Consumer
+	relay         *relay.Relay
 
 	health  *health.Checker
 	closers []closer
@@ -42,73 +46,99 @@ type app struct {
 	shutdownTimeout time.Duration
 }
 
-func New(cfg config.Config) App {
+func New(cfg config.Config) *app {
 	var (
-		a   app
 		err error
 	)
 
-	a.logger = zap.NewLogger(cfg.Logger).WithFields("layer", "app")
+	logger := zap.NewLogger(cfg.Logger).WithFields("layer", "app")
 
-	a.RESTServerAddress = fmt.Sprintf(":%d", cfg.REST.Port)
-	a.shutdownTimeout = cfg.ShutdownTimeout
+	closers := make([]closer, 0)
 
-	pg, err := connectToPostgres(cfg.Store.Postgres, a.logger)
+	pg, err := postgres.New(cfg.Postgres)
 	if err != nil {
-		a.logger.Fatalf("Failed to connect to postgres: %s", err)
+		logger.Fatalf("Failed to connect to postgres: %s", err)
 	}
-	a.onShutdown("postgres", func() error { pg.Close(); return nil })
+	closers = append(closers, closer{"postgres", func() error { pg.Close(); return nil }})
 
-	mnDB, mnPresigner, err := connectToMinio(cfg.Store.Minio, a.logger)
+	mnDB, mnPresigner, err := connectToMinio(cfg.Minio, logger)
 	if err != nil {
-		a.logger.Fatalf("Failed to connect to redis: %s", err)
+		logger.Fatalf("Failed to connect to redis: %s", err)
 	}
 
-	el, err := connectToElasticsearch(cfg.Store.Elasticsearch.ElasticsearchConfig, cfg.Store.Elasticsearch.DoctorIndex, a.logger)
+	el, err := connectToElasticsearch(cfg.Elasticsearch, logger)
 	if err != nil {
-		a.logger.Fatalf("Failed to connect to elasticsearch: %s", err)
+		logger.Fatalf("Failed to connect to elasticsearch: %s", err)
 	}
-	a.onShutdown("elasticsearch", func() error { el.Close(); return nil })
+	closers = append(closers, closer{"elasticsearch", func() error { el.Close(); return nil }})
 
-	a.health = health.New(2*time.Second,
+	txManager := postgres_repository.NewTxManager(pg)
+	userRepo := postgres_repository.NewUserRepository(txManager, logger)
+	metaRepo := postgres_repository.NewMetaRepository(txManager, logger)
+	inboxRepo := postgres_repository.NewInboxRepository(txManager, logger)
+	searchRepo := elasticsearch.NewSearchRepository(el, logger, cfg.Elasticsearch.DoctorIndex)
+	photoRepo := minio.NewPhotoRepository(mnDB, mnPresigner, logger, cfg.Minio.Bucket, cfg.Minio.URLExpiry)
+
+	registration := usecase.NewRegistrationService(txManager, userRepo, metaRepo, searchRepo)
+	profile := usecase.NewProfileService(txManager, userRepo)
+	photo := usecase.NewPhotoService(photoRepo, metaRepo)
+	doctorDirectory := usecase.NewDoctorDirectory(txManager, userRepo, searchRepo)
+	doctorAdmin := usecase.NewDoctorAdmin(txManager, userRepo, searchRepo)
+	activation := usecase.NewActivation(txManager, inboxRepo, userRepo, searchRepo)
+
+	kafkaHandler := kafka_handler.New(activation, logger)
+
+	kafkaConsumer, err := kafka.NewConsumer(cfg.Consumer, []string{"auth"}, kafkaHandler.Handle, logger)
+	if err != nil {
+		logger.Fatalf("Failed to create kafka consumer instance: %w", err)
+	}
+	closers = append(closers, closer{"kafka_consumer", func() error { kafkaConsumer.Close(); return nil }})
+
+	kafkaProducer, err := kafka.NewProducer(cfg.Producer)
+	if err != nil {
+		logger.Fatalf("Failed to create kafka producer instance: %w", err)
+	}
+	closers = append(closers, closer{"kafka_producer", func() error { kafkaProducer.Close(); return nil }})
+
+	health := health.New(2*time.Second,
 		health.Check{Name: "postgres", Critical: true, Fn: pg.Ping},
 		health.Check{Name: "elasticsearch", Critical: true, Fn: pg.Ping},
 	)
 
-	a.health.SetReady(true)
+	health.SetReady(true)
 
-	store, err := user.New(cfg.Store, a.logger, pg, mnDB, mnPresigner, el)
-	if err != nil {
-		a.logger.Fatalf("Failed to create store instance: %s", err)
+	verifier := jwt.NewVerifier(keyfetch.HTTP(cfg.JWKS.URL, cfg.JWKS.Timeout), cfg.JWTVerifier)
+	revocationList := authmw.NewRevocationList()
+	tokenValidator := authmw.NewValidator(verifier, revocationList)
+
+	restServer := rest.New(logger, registration, photo, profile, doctorDirectory, doctorAdmin, tokenValidator, health, cfg.Rest)
+
+	relay := relay.NewRelay(pg, kafkaProducer, cfg.OutboxRelay, logger)
+
+	logger.Info("app was built")
+
+	return &app{
+		rest:            restServer,
+		kafkaConsumer:   kafkaConsumer,
+		relay:           relay,
+		health:          health,
+		closers:         closers,
+		logger:          logger,
+		shutdownTimeout: cfg.ShutdownTimeout,
 	}
-
-	authClient, err := grpcClient.New(a.logger, cfg.Client)
-	if err != nil {
-		a.logger.Fatalf("Failed to create auth client: %s", err)
-	}
-	a.onShutdown("authClient", func() error { authClient.Close(); return nil })
-
-	tokenValidator := middleware.NewAuthServiceValidator(authClient)
-
-	registration := service.NewRegistration(authClient, store, a.logger, cfg.Compensation)
-
-	a.RESTServer = rest.New(a.logger, store, authClient, registration, tokenValidator, a.health, cfg.REST)
-
-	a.logger.Info("app was built")
-	return &a
 }
 
 func (a *app) Run(ctx context.Context) error {
-	restListener, err := net.Listen("tcp", a.RESTServerAddress)
+	restListener, err := net.Listen("tcp", a.rest.GetAddress())
 	if err != nil {
-		return fmt.Errorf("listen REST %s: %w", a.RESTServerAddress, err)
+		return fmt.Errorf("listen REST %s: %w", a.rest.GetAddress(), err)
 	}
 
 	serveErr := make(chan error, 1)
 
 	go func() {
-		a.logger.Infof("Starting REST server at address %s...", a.RESTServerAddress)
-		if err := a.RESTServer.Listener(restListener); err != nil {
+		a.logger.Infof("Starting REST server at address %s...", a.rest.GetAddress())
+		if err := a.rest.Listener(restListener); err != nil {
 			serveErr <- fmt.Errorf("REST server: %w", err)
 		}
 	}()

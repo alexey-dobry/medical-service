@@ -7,12 +7,18 @@ import (
 )
 
 func (a *app) shutdown(ctx context.Context) error {
+	a.health.SetReady(false)
+
 	a.logger.Info("stopping all services")
 
 	var errs []error
 
-	if err := a.RESTServer.Shutdown(ctx); err != nil {
+	if err := a.rest.Shutdown(ctx); err != nil {
 		errs = append(errs, fmt.Errorf("REST shutdown: %w", err))
+	}
+
+	if err := a.relay.Stop(ctx); err != nil {
+		errs = append(errs, fmt.Errorf("Outbox relay shutdown: %w", err))
 	}
 
 	for i := len(a.closers) - 1; i >= 0; i-- {
