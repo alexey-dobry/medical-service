@@ -6,6 +6,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/alexey-dobry/medical-service/internal/pkg/jwt"
 	"github.com/alexey-dobry/medical-service/internal/pkg/kafka"
 	"github.com/alexey-dobry/medical-service/internal/pkg/logger/zap"
 	"github.com/alexey-dobry/medical-service/internal/pkg/postgres"
@@ -17,8 +18,13 @@ import (
 	"github.com/ilyakaznacheev/cleanenv"
 )
 
+type JWKSConfig struct {
+	URL     string        `yaml:"url"`
+	Timeout time.Duration `yaml:"timeout"`
+}
+
 type Config struct {
-	Kafka         kafka.Config         `yaml:"kafka"`
+	Producer      kafka.ProducerConfig `yaml:"producer"`
 	Consumer      kafka.ConsumerConfig `yaml:"consumer"`
 	OutboxRelay   relay.Config         `yaml:"outbox"`
 	Logger        zap.Config           `yaml:"logger"`
@@ -26,6 +32,8 @@ type Config struct {
 	Postgres      postgres.Config      `yaml:"postgres"`
 	Elasticsearch elasticsearch.Config `yaml:"elasticsearch"`
 	Minio         minio.Config         `yaml:"minio"`
+	JWTVerifier   jwt.VerifierConfig   `yaml:"verifier_config"`
+	JWKS          JWKSConfig           `yaml:"jwks"`
 
 	ShutdownTimeout time.Duration `yaml:"shutdown_timeout" env-default:"8s"`
 }
