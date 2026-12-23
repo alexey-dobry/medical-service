@@ -5,10 +5,23 @@
 
 shutdown_timeout: 8s
 
-kafka:
+grpc:
+  host: auth
+  port: 8088
+  timeout: 500ms
+
+producer:
   brokers:
     - kafka:9092
-  client_id: auth-service
+  client_id: auth-service-producer
+
+consumer:
+  brokers:
+    - kafka:9092
+  client_id: auth-service-consumer
+  group: user
+  max_attempts: 5
+  delay_time: 200ms
 
 outbox:
   interval: 500ms
@@ -29,38 +42,28 @@ rest:
   middleware_config:
     cookie_name: accessToken
 
-store:
-  postgres:
-    url: postgres://user_service@postgres:5432/users?sslmode=disable
-    max_pool_size: 10
-    connection_attempts: 10
-    connection_retry_timeout: 2s
-  minio:
-    endpoint: minio:9000
-    # Хост для presigned-ссылок на фото; должен быть доступен клиенту.
-    public_endpoint: localhost:9000
-    bucket: photos
-    region: us-east-1
-    use_ssl: false
-    connection_attempts: 10
-    connection_retry_timeout: 2s
-    presigned_url_expiry: 1h
-  elasticsearch:
-    addresses:
-      - http://elasticsearch:9200
-    doctor_index: doctors
-    max_retries: 3
-    response_timeout: 10s
-    connection_attempts: 10
-    connection_retry_timeout: 2s
+postgres:
+  url: postgres://user_service@postgres:5432/users?sslmode=disable
+  max_pool_size: 10
+  connection_attempts: 10
+  connection_retry_timeout: 2s
 
-client:
-  host: auth-service
-  port: "50051"
-  timeout: 5s
+minio:
+  endpoint: minio:9000
+  # Хост для presigned-ссылок на фото; должен быть доступен клиенту.
+  public_endpoint: localhost:9000
+  bucket: photos
+  region: us-east-1
+  use_ssl: false
+  connection_attempts: 10
+  connection_retry_timeout: 2s
+  presigned_url_expiry: 1h
 
-compensation:
-  attempts: 5
-  initial_delay: 200ms
-  max_delay: 5s
-  timeout: 30s
+elasticsearch:
+  addresses:
+    - http://elasticsearch:9200
+  doctor_index: doctors
+  max_retries: 3
+  response_timeout: 10s
+  connection_attempts: 10
+  connection_retry_timeout: 2s
