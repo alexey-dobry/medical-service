@@ -35,7 +35,7 @@ func ConnTimeout(v time.Duration) Option {
 	}
 }
 
-func FromConfig(cfg ElasticsearchConfig) []Option {
+func FromConfig(cfg Config) []Option {
 	opts := []Option{
 		Credentials(cfg.Username, cfg.Password),
 		MaxRetries(cfg.MaxRetries),

@@ -10,7 +10,7 @@ import (
 
 // AccessParser реализуется *jwt.Verifier; интерфейс упрощает тесты.
 type AccessParser interface {
-	ParseAccess(token string) (jwt.Claims, error)
+	ParseAccess(ctx context.Context, token string) (jwt.Claims, error)
 }
 
 type Validator struct {
@@ -18,12 +18,12 @@ type Validator struct {
 	revoked *RevocationList
 }
 
-func NewLocalValidator(p AccessParser, r *RevocationList) *Validator {
+func NewValidator(p AccessParser, r *RevocationList) *Validator {
 	return &Validator{parser: p, revoked: r}
 }
 
-func (v *Validator) ValidateAccessToken(_ context.Context, token string) (Identity, error) {
-	claims, err := v.parser.ParseAccess(token)
+func (v *Validator) ValidateAccessToken(ctx context.Context, token string) (Identity, error) {
+	claims, err := v.parser.ParseAccess(ctx, token)
 	if err != nil {
 		return Identity{}, fmt.Errorf("%w: %w", ErrInvalidToken, err)
 	}
