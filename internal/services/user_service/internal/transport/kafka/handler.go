@@ -1,5 +1,5 @@
 // handlers/kafka/handler.go
-package kafka
+package kafka_handler
 
 import (
 	"context"

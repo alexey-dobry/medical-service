@@ -8,7 +8,7 @@ import (
 
 // Fiber вызывает обработчики в порядке регистрации, поэтому middleware
 // аутентификации должен идти перед защищаемым обработчиком.
-func (s *RESTServer) initRoutes() {
+func (s *Server) initRoutes() {
 	authMiddleware := authmw.ValidateJWT(s.tokenValidator)
 	adminOnly := authmw.RequireRole(model.AdminRole)
 
