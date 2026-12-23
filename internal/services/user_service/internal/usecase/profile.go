@@ -33,34 +33,13 @@ func NewProfileService(
 }
 
 func (p *Profile) Get(ctx context.Context, id string) (model.User, error) {
-	patient, err := p.userRepo.GetUser(ctx, id)
+	user, err := p.userRepo.GetUser(ctx, id)
 	if err != nil {
 		return model.User{}, fmt.Errorf("get user: %w", err)
 	}
 
-	return patient, nil
+	return user, nil
 }
-
-// type DoctorCard struct {
-// }
-
-// func (p *Profile) GetDoctorCard(ctx context.Context, id string) (DoctorCard, error) {
-// 	doctor, err := p.userRepo.GetUser(ctx, id)
-// 	if err != nil {
-// 		return DoctorCard{}, fmt.Errorf("get user: %w", err)
-// 	}
-
-// 	doctorAdditionalData, err := p.userRepo.GetDoctorData(ctx, id)
-// 	if err != nil {
-// 		return DoctorCard{}, fmt.Errorf("get doctor data: %w", err)
-// 	}
-
-// 	doctorCard := DoctorCard{
-
-// 	}
-
-// 	return DoctorCard{}, nil
-// }
 
 func (p *Profile) Update(ctx context.Context, userID string, updateData map[string]interface{}) error {
 	if len(updateData) == 0 {

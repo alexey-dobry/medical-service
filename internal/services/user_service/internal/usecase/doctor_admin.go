@@ -19,8 +19,8 @@ func NewDoctorAdmin(
 	tx repository.TxManager,
 	ur repository.UserRepository,
 	sr repository.SearchRepository,
-) *DoctorDirectory {
-	return &DoctorDirectory{
+) *DoctorAdmin {
+	return &DoctorAdmin{
 		txManager:  tx,
 		userRepo:   ur,
 		searchRepo: sr,

@@ -110,17 +110,17 @@ func (r *Registration) RegisterPatient(ctx context.Context, req PatientRegistrat
 
 	marshalledEnvelope, err := json.Marshal(envelope)
 	if err != nil {
-		fmt.Errorf("envelope marshal: %w", err)
+		return fmt.Errorf("envelope marshal: %w", err)
 	}
 
 	err = r.txManager.Do(ctx, func(ctx context.Context) error {
 		if err := r.userRepo.AddPatient(ctx, user, json.RawMessage(marshalledEnvelope)); err != nil {
-			fmt.Errorf("add patient: %w", err)
+			return fmt.Errorf("add patient: %w", err)
 		}
 
 		if photo != nil {
 			if err := r.metaRepo.Create(ctx, *photo); err != nil {
-				return fmt.Errorf("meta - Create(): %w")
+				return fmt.Errorf("meta - Create(): %w", err)
 			}
 		}
 
@@ -218,16 +218,16 @@ func (r *Registration) RegisterDoctor(ctx context.Context, req DoctorRegistratio
 
 	marshalledEnvelope, err := json.Marshal(envelope)
 	if err != nil {
-		fmt.Errorf("envelope marshal: %w", err)
+		return fmt.Errorf("envelope marshal: %w", err)
 	}
 
 	err = r.txManager.Do(ctx, func(ctx context.Context) error {
 		if err := r.userRepo.AddDoctor(ctx, user, doctor, json.RawMessage(marshalledEnvelope)); err != nil {
-			fmt.Errorf("add doctor: %w", err)
+			return fmt.Errorf("add doctor: %w", err)
 		}
 
 		if err := r.metaRepo.Create(ctx, *photo); err != nil {
-			return fmt.Errorf("meta - Create(): %w")
+			return fmt.Errorf("meta - Create(): %w", err)
 		}
 
 		return nil
