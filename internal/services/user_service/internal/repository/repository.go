@@ -56,5 +56,5 @@ type PhotosRepository interface {
 
 	Stat(ctx context.Context, key string) (model.StorageObjectInfo, error)
 
-	Move(ctx context.Context, key, src, dst string) error
+	Move(ctx context.Context, src, dst string) error
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/domain/model"
@@ -138,7 +139,35 @@ func (r *UserRepository) GetDoctor(ctx context.Context, id string) (model.Doctor
 	return d, nil
 }
 
-func (r *UserRepository) UpdateUser(ctx context.Context, setClauses []string, args []any) error {
+func (r *UserRepository) UpdateUser(ctx context.Context, id string, data map[string]any) error {
+	// Имена колонок нельзя передать параметром — подставляем только разрешённые поля.
+	allowedFields := map[string]bool{
+		"middle_name": true,
+		"first_name":  true,
+		"last_name":   true,
+		"phone":       true,
+		"sex":         true,
+	}
+
+	keys := make([]string, 0, len(data))
+	for k := range data {
+		if !allowedFields[k] {
+			return fmt.Errorf("%w: %q", repository.ErrInvalidField, k)
+		}
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+
+	setClauses := make([]string, 0, len(keys))
+	args := make([]interface{}, 0, len(keys)+1)
+
+	for i, key := range keys {
+		setClauses = append(setClauses, fmt.Sprintf("%s = $%d", key, i+1))
+		args = append(args, data[key])
+	}
+
+	args = append(args, id)
+
 	query := fmt.Sprintf(
 		"UPDATE users SET %s WHERE id = $%d",
 		strings.Join(setClauses, ", "),
