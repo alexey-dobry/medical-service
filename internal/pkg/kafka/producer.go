@@ -8,16 +8,16 @@ import (
 )
 
 type Message struct {
-	Topic string
-	Key   string
-	Value []byte
+	Topic   string
+	Key     string
+	Payload []byte
 }
 
 type Producer struct {
 	client *kgo.Client
 }
 
-func NewProducer(cfg Config) (*Producer, error) {
+func NewProducer(cfg ProducerConfig) (*Producer, error) {
 	client, err := kgo.NewClient(
 		kgo.SeedBrokers(cfg.Brokers...),
 		kgo.ClientID(cfg.ClientID),
@@ -34,7 +34,7 @@ func (p *Producer) Send(ctx context.Context, msgs ...Message) error {
 		records = append(records, &kgo.Record{
 			Topic: m.Topic,
 			Key:   []byte(m.Key),
-			Value: m.Value,
+			Value: m.Payload,
 		})
 	}
 

@@ -26,18 +26,18 @@ type Consumer struct {
 	logger  logger.Logger
 }
 
-func NewConsumer(cfg Config, ccfg ConsumerConfig, topics []string, handler Handler, log logger.Logger) (*Consumer, error) {
-	if ccfg.MaxAttempts < 1 {
-		ccfg.MaxAttempts = 1
+func NewConsumer(cfg ConsumerConfig, topics []string, handler Handler, log logger.Logger) (*Consumer, error) {
+	if cfg.MaxAttempts < 1 {
+		cfg.MaxAttempts = 1
 	}
-	if ccfg.DelayTime <= 0 {
-		ccfg.DelayTime = 200 * time.Millisecond
+	if cfg.DelayTime <= 0 {
+		cfg.DelayTime = 200 * time.Millisecond
 	}
 
 	client, err := kgo.NewClient(
 		kgo.SeedBrokers(cfg.Brokers...),
 		kgo.ClientID(cfg.ClientID),
-		kgo.ConsumerGroup(ccfg.Group),
+		kgo.ConsumerGroup(cfg.Group),
 		kgo.ConsumeTopics(topics...),
 		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
 		kgo.DisableAutoCommit(),
@@ -50,8 +50,8 @@ func NewConsumer(cfg Config, ccfg ConsumerConfig, topics []string, handler Handl
 	return &Consumer{
 		client:  client,
 		handler: handler,
-		cfg:     ccfg,
-		logger:  log.WithFields("layer", "kafka consumer", "group", ccfg.Group),
+		cfg:     cfg,
+		logger:  log.WithFields("layer", "kafka consumer", "group", cfg.Group),
 	}, nil
 }
 
