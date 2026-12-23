@@ -39,7 +39,7 @@ func (d *DoctorAdmin) Delete(ctx context.Context, id string) error {
 
 	marshalledEnvelope, err := json.Marshal(envelope)
 	if err != nil {
-		fmt.Errorf("envelope marshal: %w", err)
+		return fmt.Errorf("envelope marshal: %w", err)
 	}
 
 	if err := d.searchRepo.DeleteDoctor(ctx, id); err != nil {
