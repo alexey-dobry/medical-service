@@ -1,7 +1,6 @@
 package jwt
 
 import (
-	"context"
 	"crypto/ed25519"
 	"encoding/base64"
 	"errors"
@@ -143,10 +142,4 @@ func parseClaims(tokenString string, want TokenType, keyfunc jwtlib.Keyfunc, alg
 		return Claims{}, fmt.Errorf("jwt - parse - %w: missing sub or jti", ErrTokenInvalid)
 	}
 	return *claims, nil
-}
-
-func (s *Signer) Verifier() *Verifier {
-	return NewVerifier(func(context.Context) (string, ed25519.PublicKey, error) {
-		return s.accessKeyID, s.PublicKey(), nil
-	}, VerifierConfig{Now: s.now})
 }
