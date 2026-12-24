@@ -15,36 +15,35 @@ import (
 	time "time"
 
 	model "github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/domain/model"
-	uuid "github.com/google/uuid"
 	gomock "go.uber.org/mock/gomock"
 )
 
-// MockCredentialsRepository is a mock of CredentialsRepository interface.
-type MockCredentialsRepository struct {
+// MockCredentials is a mock of Credentials interface.
+type MockCredentials struct {
 	ctrl     *gomock.Controller
-	recorder *MockCredentialsRepositoryMockRecorder
+	recorder *MockCredentialsMockRecorder
 	isgomock struct{}
 }
 
-// MockCredentialsRepositoryMockRecorder is the mock recorder for MockCredentialsRepository.
-type MockCredentialsRepositoryMockRecorder struct {
-	mock *MockCredentialsRepository
+// MockCredentialsMockRecorder is the mock recorder for MockCredentials.
+type MockCredentialsMockRecorder struct {
+	mock *MockCredentials
 }
 
-// NewMockCredentialsRepository creates a new mock instance.
-func NewMockCredentialsRepository(ctrl *gomock.Controller) *MockCredentialsRepository {
-	mock := &MockCredentialsRepository{ctrl: ctrl}
-	mock.recorder = &MockCredentialsRepositoryMockRecorder{mock}
+// NewMockCredentials creates a new mock instance.
+func NewMockCredentials(ctrl *gomock.Controller) *MockCredentials {
+	mock := &MockCredentials{ctrl: ctrl}
+	mock.recorder = &MockCredentialsMockRecorder{mock}
 	return mock
 }
 
 // EXPECT returns an object that allows the caller to indicate expected use.
-func (m *MockCredentialsRepository) EXPECT() *MockCredentialsRepositoryMockRecorder {
+func (m *MockCredentials) EXPECT() *MockCredentialsMockRecorder {
 	return m.recorder
 }
 
 // Add mocks base method.
-func (m *MockCredentialsRepository) Add(ctx context.Context, userCredentials model.Credentials) error {
+func (m *MockCredentials) Add(ctx context.Context, userCredentials model.Credentials) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Add", ctx, userCredentials)
 	ret0, _ := ret[0].(error)
@@ -52,13 +51,13 @@ func (m *MockCredentialsRepository) Add(ctx context.Context, userCredentials mod
 }
 
 // Add indicates an expected call of Add.
-func (mr *MockCredentialsRepositoryMockRecorder) Add(ctx, userCredentials any) *gomock.Call {
+func (mr *MockCredentialsMockRecorder) Add(ctx, userCredentials any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Add", reflect.TypeOf((*MockCredentialsRepository)(nil).Add), ctx, userCredentials)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Add", reflect.TypeOf((*MockCredentials)(nil).Add), ctx, userCredentials)
 }
 
 // Delete mocks base method.
-func (m *MockCredentialsRepository) Delete(ctx context.Context, id uuid.UUID) error {
+func (m *MockCredentials) Delete(ctx context.Context, id string) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Delete", ctx, id)
 	ret0, _ := ret[0].(error)
@@ -66,13 +65,13 @@ func (m *MockCredentialsRepository) Delete(ctx context.Context, id uuid.UUID) er
 }
 
 // Delete indicates an expected call of Delete.
-func (mr *MockCredentialsRepositoryMockRecorder) Delete(ctx, id any) *gomock.Call {
+func (mr *MockCredentialsMockRecorder) Delete(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockCredentialsRepository)(nil).Delete), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockCredentials)(nil).Delete), ctx, id)
 }
 
 // GetOneByID mocks base method.
-func (m *MockCredentialsRepository) GetOneByID(ctx context.Context, userID uuid.UUID) (model.Credentials, error) {
+func (m *MockCredentials) GetOneByID(ctx context.Context, userID string) (model.Credentials, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetOneByID", ctx, userID)
 	ret0, _ := ret[0].(model.Credentials)
@@ -81,13 +80,13 @@ func (m *MockCredentialsRepository) GetOneByID(ctx context.Context, userID uuid.
 }
 
 // GetOneByID indicates an expected call of GetOneByID.
-func (mr *MockCredentialsRepositoryMockRecorder) GetOneByID(ctx, userID any) *gomock.Call {
+func (mr *MockCredentialsMockRecorder) GetOneByID(ctx, userID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOneByID", reflect.TypeOf((*MockCredentialsRepository)(nil).GetOneByID), ctx, userID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOneByID", reflect.TypeOf((*MockCredentials)(nil).GetOneByID), ctx, userID)
 }
 
 // GetOneByMail mocks base method.
-func (m *MockCredentialsRepository) GetOneByMail(ctx context.Context, email string) (model.Credentials, error) {
+func (m *MockCredentials) GetOneByMail(ctx context.Context, email string) (model.Credentials, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetOneByMail", ctx, email)
 	ret0, _ := ret[0].(model.Credentials)
@@ -96,37 +95,37 @@ func (m *MockCredentialsRepository) GetOneByMail(ctx context.Context, email stri
 }
 
 // GetOneByMail indicates an expected call of GetOneByMail.
-func (mr *MockCredentialsRepositoryMockRecorder) GetOneByMail(ctx, email any) *gomock.Call {
+func (mr *MockCredentialsMockRecorder) GetOneByMail(ctx, email any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOneByMail", reflect.TypeOf((*MockCredentialsRepository)(nil).GetOneByMail), ctx, email)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOneByMail", reflect.TypeOf((*MockCredentials)(nil).GetOneByMail), ctx, email)
 }
 
-// MockBlacklistRepository is a mock of BlacklistRepository interface.
-type MockBlacklistRepository struct {
+// MockBlacklist is a mock of Blacklist interface.
+type MockBlacklist struct {
 	ctrl     *gomock.Controller
-	recorder *MockBlacklistRepositoryMockRecorder
+	recorder *MockBlacklistMockRecorder
 	isgomock struct{}
 }
 
-// MockBlacklistRepositoryMockRecorder is the mock recorder for MockBlacklistRepository.
-type MockBlacklistRepositoryMockRecorder struct {
-	mock *MockBlacklistRepository
+// MockBlacklistMockRecorder is the mock recorder for MockBlacklist.
+type MockBlacklistMockRecorder struct {
+	mock *MockBlacklist
 }
 
-// NewMockBlacklistRepository creates a new mock instance.
-func NewMockBlacklistRepository(ctrl *gomock.Controller) *MockBlacklistRepository {
-	mock := &MockBlacklistRepository{ctrl: ctrl}
-	mock.recorder = &MockBlacklistRepositoryMockRecorder{mock}
+// NewMockBlacklist creates a new mock instance.
+func NewMockBlacklist(ctrl *gomock.Controller) *MockBlacklist {
+	mock := &MockBlacklist{ctrl: ctrl}
+	mock.recorder = &MockBlacklistMockRecorder{mock}
 	return mock
 }
 
 // EXPECT returns an object that allows the caller to indicate expected use.
-func (m *MockBlacklistRepository) EXPECT() *MockBlacklistRepositoryMockRecorder {
+func (m *MockBlacklist) EXPECT() *MockBlacklistMockRecorder {
 	return m.recorder
 }
 
 // BlacklistAccessToken mocks base method.
-func (m *MockBlacklistRepository) BlacklistAccessToken(ctx context.Context, jti string, expiresIn time.Duration) error {
+func (m *MockBlacklist) BlacklistAccessToken(ctx context.Context, jti string, expiresIn time.Duration) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "BlacklistAccessToken", ctx, jti, expiresIn)
 	ret0, _ := ret[0].(error)
@@ -134,13 +133,13 @@ func (m *MockBlacklistRepository) BlacklistAccessToken(ctx context.Context, jti 
 }
 
 // BlacklistAccessToken indicates an expected call of BlacklistAccessToken.
-func (mr *MockBlacklistRepositoryMockRecorder) BlacklistAccessToken(ctx, jti, expiresIn any) *gomock.Call {
+func (mr *MockBlacklistMockRecorder) BlacklistAccessToken(ctx, jti, expiresIn any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BlacklistAccessToken", reflect.TypeOf((*MockBlacklistRepository)(nil).BlacklistAccessToken), ctx, jti, expiresIn)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BlacklistAccessToken", reflect.TypeOf((*MockBlacklist)(nil).BlacklistAccessToken), ctx, jti, expiresIn)
 }
 
 // IsAccessTokenBlacklisted mocks base method.
-func (m *MockBlacklistRepository) IsAccessTokenBlacklisted(ctx context.Context, jti string) (bool, error) {
+func (m *MockBlacklist) IsAccessTokenBlacklisted(ctx context.Context, jti string) (bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "IsAccessTokenBlacklisted", ctx, jti)
 	ret0, _ := ret[0].(bool)
@@ -149,13 +148,13 @@ func (m *MockBlacklistRepository) IsAccessTokenBlacklisted(ctx context.Context, 
 }
 
 // IsAccessTokenBlacklisted indicates an expected call of IsAccessTokenBlacklisted.
-func (mr *MockBlacklistRepositoryMockRecorder) IsAccessTokenBlacklisted(ctx, jti any) *gomock.Call {
+func (mr *MockBlacklistMockRecorder) IsAccessTokenBlacklisted(ctx, jti any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IsAccessTokenBlacklisted", reflect.TypeOf((*MockBlacklistRepository)(nil).IsAccessTokenBlacklisted), ctx, jti)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IsAccessTokenBlacklisted", reflect.TypeOf((*MockBlacklist)(nil).IsAccessTokenBlacklisted), ctx, jti)
 }
 
 // IsSessionLoggedOut mocks base method.
-func (m *MockBlacklistRepository) IsSessionLoggedOut(ctx context.Context, jti string) (bool, error) {
+func (m *MockBlacklist) IsSessionLoggedOut(ctx context.Context, jti string) (bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "IsSessionLoggedOut", ctx, jti)
 	ret0, _ := ret[0].(bool)
@@ -164,13 +163,13 @@ func (m *MockBlacklistRepository) IsSessionLoggedOut(ctx context.Context, jti st
 }
 
 // IsSessionLoggedOut indicates an expected call of IsSessionLoggedOut.
-func (mr *MockBlacklistRepositoryMockRecorder) IsSessionLoggedOut(ctx, jti any) *gomock.Call {
+func (mr *MockBlacklistMockRecorder) IsSessionLoggedOut(ctx, jti any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IsSessionLoggedOut", reflect.TypeOf((*MockBlacklistRepository)(nil).IsSessionLoggedOut), ctx, jti)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IsSessionLoggedOut", reflect.TypeOf((*MockBlacklist)(nil).IsSessionLoggedOut), ctx, jti)
 }
 
 // StoreLogoutSession mocks base method.
-func (m *MockBlacklistRepository) StoreLogoutSession(ctx context.Context, jti string, expiresIn time.Duration) error {
+func (m *MockBlacklist) StoreLogoutSession(ctx context.Context, jti string, expiresIn time.Duration) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "StoreLogoutSession", ctx, jti, expiresIn)
 	ret0, _ := ret[0].(error)
@@ -178,7 +177,7 @@ func (m *MockBlacklistRepository) StoreLogoutSession(ctx context.Context, jti st
 }
 
 // StoreLogoutSession indicates an expected call of StoreLogoutSession.
-func (mr *MockBlacklistRepositoryMockRecorder) StoreLogoutSession(ctx, jti, expiresIn any) *gomock.Call {
+func (mr *MockBlacklistMockRecorder) StoreLogoutSession(ctx, jti, expiresIn any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StoreLogoutSession", reflect.TypeOf((*MockBlacklistRepository)(nil).StoreLogoutSession), ctx, jti, expiresIn)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StoreLogoutSession", reflect.TypeOf((*MockBlacklist)(nil).StoreLogoutSession), ctx, jti, expiresIn)
 }
