@@ -1,11 +1,9 @@
-package credentials
-
-import "github.com/jackc/pgx/v5/pgxpool"
+package postgres
 
 type CredentialsRepository struct {
-	db *pgxpool.Pool
+	db TxManager
 }
 
-func NewCredentialsRepository(pg *pgxpool.Pool) *CredentialsRepository {
-	return &CredentialsRepository{db: pg}
+func NewCredentialsRepository(tx TxManager) *CredentialsRepository {
+	return &CredentialsRepository{db: tx}
 }

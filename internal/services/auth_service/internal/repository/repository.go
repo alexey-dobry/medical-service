@@ -24,7 +24,7 @@ type Blacklist interface {
 
 	IsAccessTokenBlacklisted(ctx context.Context, jti string) (bool, error)
 
-	StoreLogoutSession(ctx context.Context, jti string, expiresIn time.Duration) error
+	BlacklistRefreshToken(ctx context.Context, jti string, expiresIn time.Duration) error
 
-	IsSessionLoggedOut(ctx context.Context, jti string) (bool, error)
+	IsRefreshTokenBlacklisted(ctx context.Context, jti string) (bool, error)
 }

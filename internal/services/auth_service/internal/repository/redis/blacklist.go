@@ -23,7 +23,7 @@ func (r *BlacklistRepository) IsAccessTokenBlacklisted(ctx context.Context, jti 
 	return result == 1, nil
 }
 
-func (r *BlacklistRepository) StoreLogoutSession(ctx context.Context, jti string, expiresIn time.Duration) error {
+func (r *BlacklistRepository) BlacklistRefreshToken(ctx context.Context, jti string, expiresIn time.Duration) error {
 	if err := r.db.Set(ctx, "logout_session:"+jti, 1, expiresIn).Err(); err != nil {
 		return fmt.Errorf("blacklistRepository - StoreLogoutSession() - failed to store logout session: %w", err)
 	}
@@ -31,7 +31,7 @@ func (r *BlacklistRepository) StoreLogoutSession(ctx context.Context, jti string
 	return nil
 }
 
-func (r *BlacklistRepository) IsSessionLoggedOut(ctx context.Context, jti string) (bool, error) {
+func (r *BlacklistRepository) IsRefreshTokenBlacklisted(ctx context.Context, jti string) (bool, error) {
 	result, err := r.db.Exists(ctx, "logout_session:"+jti).Result()
 	if err != nil {
 		return false, fmt.Errorf("blacklistRepository - IsSessionLoggedOut() - failed to check if entry exists: %w", err)
