@@ -118,6 +118,16 @@ func (s *Signer) ParseRefresh(tokenString string) (Claims, error) {
 	)
 }
 
+func (s *Signer) ParseAccess(tokenString string) (Claims, error) {
+	return parseClaims(
+		tokenString,
+		AccessToken,
+		func(*jwtlib.Token) (any, error) { return s.accessKey, nil },
+		jwtlib.SigningMethodEdDSA.Alg(),
+		s.now,
+	)
+}
+
 // parseClaims — общая проверка для access и refresh.
 func parseClaims(tokenString string, want TokenType, keyfunc jwtlib.Keyfunc, alg string, now func() time.Time) (Claims, error) {
 	token, err := jwtlib.ParseWithClaims(tokenString, &Claims{}, keyfunc,
