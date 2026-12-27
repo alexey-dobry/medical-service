@@ -10,7 +10,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-func (s *RESTServer) handleLogin() fiber.Handler {
+func (s *Server) handleLogin() fiber.Handler {
 	type loginDTO struct {
 		Email    string `json:"email" validate:"required,email"`
 		Password string `json:"password" validate:"required"`
@@ -43,7 +43,7 @@ func (s *RESTServer) handleLogin() fiber.Handler {
 	}
 }
 
-func (s *RESTServer) handleLogout() fiber.Handler {
+func (s *Server) handleLogout() fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		val := c.Locals(middleware.RefreshClaimsKey{})
 
@@ -71,7 +71,7 @@ func (s *RESTServer) handleLogout() fiber.Handler {
 	}
 }
 
-func (s *RESTServer) handleRefresh() fiber.Handler {
+func (s *Server) handleRefresh() fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		val := c.Locals(middleware.RefreshClaimsKey{})
 
@@ -108,7 +108,7 @@ func (s *RESTServer) handleRefresh() fiber.Handler {
 	}
 }
 
-func (s *RESTServer) setTokenCookies(c *fiber.Ctx, accessToken, refreshToken string) {
+func (s *Server) setTokenCookies(c *fiber.Ctx, accessToken, refreshToken string) {
 	c.Cookie(&fiber.Cookie{
 		Name:     "refreshToken",
 		Value:    refreshToken,
