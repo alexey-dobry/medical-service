@@ -23,7 +23,7 @@ type Auth struct {
 	jwtSigner       *jwt.Signer
 }
 
-func New(
+func NewAuth(
 	cr repository.Credentials,
 	br repository.Blacklist,
 	js *jwt.Signer,
