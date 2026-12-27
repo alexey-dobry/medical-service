@@ -9,6 +9,10 @@ import (
 	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/domain/model"
 )
 
+type InboxRepository interface {
+	Claim(ctx context.Context, consumer string, eventID string) (bool, error)
+}
+
 type Credentials interface {
 	Add(ctx context.Context, userCredentials model.Credentials) error
 
