@@ -17,13 +17,18 @@ type JWTParser interface {
 	ParseRefresh(token string) (jwt.Claims, error)
 }
 
-type Auth struct {
-	parser        JWTParser
-	isBlacklisted func(ctx context.Context, jti string) (bool, error)
+type BlacklistRepo interface {
+	IsAccessTokenBlacklisted(ctx context.Context, jti string) (bool, error)
+	IsRefreshTokenBlacklisted(ctx context.Context, jti string) (bool, error)
 }
 
-func NewValidator(p JWTParser, r func(ctx context.Context, token string) (bool, error)) *Auth {
-	return &Auth{parser: p, isBlacklisted: r}
+type Auth struct {
+	parser    JWTParser
+	blacklist BlacklistRepo
+}
+
+func NewValidator(p JWTParser, b BlacklistRepo) *Auth {
+	return &Auth{parser: p, blacklist: b}
 }
 
 func (a *Auth) RequireAccessJWT() fiber.Handler {
@@ -90,7 +95,7 @@ func (a *Auth) IsRefreshTokenBlacklisted() fiber.Handler {
 			return c.SendStatus(fiber.StatusInternalServerError)
 		}
 
-		isBlacklisted, err := a.isBlacklisted(c.UserContext(), refreshCalims.ID)
+		isBlacklisted, err := a.blacklist.IsRefreshTokenBlacklisted(c.UserContext(), refreshCalims.ID)
 		if err != nil {
 			return c.SendStatus(fiber.StatusInternalServerError)
 		}
