@@ -5,7 +5,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-func (s *RESTServer) handleReadinessCheck() fiber.Handler {
+func (s *Server) handleReadinessCheck() fiber.Handler {
 	return func(ctx *fiber.Ctx) error {
 		if !s.healthChecker.Ready() {
 			return ctx.Status(fiber.StatusServiceUnavailable).JSON(
