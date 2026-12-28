@@ -38,3 +38,11 @@ func (v *Validator) ValidateAccessToken(ctx context.Context, token string) (Iden
 
 	return Identity{UserID: userID, Role: claims.Role}, nil
 }
+
+func (v *Validator) StartCleanupLoop(ctx context.Context) error {
+	return v.revoked.Run(ctx)
+}
+
+func (v *Validator) StopCleanupLoop(ctx context.Context) error {
+	return v.revoked.Stop(ctx)
+}

@@ -49,7 +49,7 @@ func (r *Relay) Run(ctx context.Context) error {
 
 	go func() {
 		defer close(done)
-		r.loop(ctx)
+		_ = r.loop(ctx)
 	}()
 	return nil
 }

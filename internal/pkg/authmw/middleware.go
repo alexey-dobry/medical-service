@@ -12,6 +12,8 @@ const cookieName = "accessToken"
 
 type TokenValidator interface {
 	ValidateAccessToken(ctx context.Context, token string) (Identity, error)
+	StartCleanupLoop(ctx context.Context) error
+	StopCleanupLoop(ctx context.Context) error
 }
 
 func ValidateJWT(validator TokenValidator) fiber.Handler {
