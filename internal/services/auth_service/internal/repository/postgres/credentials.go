@@ -75,12 +75,17 @@ func (r *CredentialsRepository) Add(ctx context.Context, credentials model.Crede
 		if err != nil {
 			return fmt.Errorf("envelope marshal: %w", err)
 		}
+
 		_, err = exec.Exec(ctx, insertIntoOutboxQuery,
 			uuid.NewString(),
 			"credentials.created",
 			credentials.UserID,
 			json.RawMessage(marshalledEnvelope),
 		)
+		if err != nil {
+			return fmt.Errorf("insert message into outbox: %w", err)
+		}
+
 		return nil
 	})
 	if err != nil {

@@ -151,6 +151,7 @@ POST   /users/doctors                     ADMIN                       user_servi
 DELE
 ```
 
+
 ## Как устроено
 
 ### Шлюз

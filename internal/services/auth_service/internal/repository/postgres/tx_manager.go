@@ -2,9 +2,7 @@ package postgres
 
 import (
 	"context"
-	"errors"
 
-	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/repository"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -70,12 +68,4 @@ func (m *txManager) Do(ctx context.Context, fn func(ctx context.Context) error) 
 	}
 
 	return tx.Commit(ctx)
-}
-
-func mapError(err error) error {
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) && pgErr.Code == uniqueViolationCode {
-		return repository.ErrAlreadyExists
-	}
-	return err
 }

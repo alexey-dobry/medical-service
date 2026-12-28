@@ -13,8 +13,8 @@ import (
 )
 
 var (
-	ErrNotFound            = errors.New("Credentials not found")
-	ErrPasswordDidNotMatch = errors.New("Password does not match database entry")
+	ErrNotFound            = errors.New("credentials not found")
+	ErrPasswordDidNotMatch = errors.New("password does not match database entry")
 )
 
 type Auth struct {
@@ -40,7 +40,7 @@ func (a *Auth) Login(ctx context.Context, email, password string) (string, strin
 	if errors.Is(err, repository.ErrNotFound) {
 		return "", "", ErrNotFound
 	} else if err != nil {
-		return "", "", fmt.Errorf("Failed to get credentials: %w", err)
+		return "", "", fmt.Errorf("failed to get credentials: %w", err)
 	}
 
 	if !utils.CheckPasswordHash(password, credentials.PasswordHash) {

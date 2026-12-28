@@ -22,7 +22,6 @@ type Server struct {
 	logger        logger.Logger
 	auth          *usecase.Auth
 	middleware    *middleware.Auth
-	jwksHandler   JWKSHandler
 	healthChecker *health.Checker
 
 	secureCookies bool
