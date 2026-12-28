@@ -138,8 +138,22 @@ func (a *app) Run(ctx context.Context) error {
 
 	go func() {
 		a.logger.Infof("Starting REST server at address %s...", a.rest.GetAddress())
-		if err := a.rest.Listener(restListener); err != nil {
+		if err := a.rest.Run(ctx, restListener); err != nil {
 			serveErr <- fmt.Errorf("REST server: %w", err)
+		}
+	}()
+
+	go func() {
+		a.logger.Info("Starting kafka consumer")
+		if err := a.kafkaConsumer.Run(ctx); err != nil {
+			serveErr <- fmt.Errorf("Kafka consumer: %w", err)
+		}
+	}()
+
+	go func() {
+		a.logger.Info("Starting outbox relay")
+		if err := a.relay.Run(ctx); err != nil {
+			serveErr <- fmt.Errorf("Outbox relay: %w", err)
 		}
 	}()
 

@@ -67,11 +67,15 @@ func New(
 	return s
 }
 
-func (s *Server) Listener(listener net.Listener) error {
+func (s *Server) Run(ctx context.Context, listener net.Listener) error {
+	s.tokenValidator.StartCleanupLoop(ctx)
+
 	return s.fiberApp.Listener(listener)
 }
 
 func (s *Server) Shutdown(ctx context.Context) error {
+	s.tokenValidator.StopCleanupLoop(ctx)
+
 	return s.fiberApp.ShutdownWithContext(ctx)
 }
 
