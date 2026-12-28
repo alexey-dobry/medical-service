@@ -9,12 +9,11 @@ import (
 	"github.com/alexey-dobry/medical-service/internal/pkg/jwt"
 	"github.com/alexey-dobry/medical-service/internal/pkg/kafka"
 	"github.com/alexey-dobry/medical-service/internal/pkg/logger/zap"
-	"github.com/alexey-dobry/medical-service/internal/pkg/outbox"
+	"github.com/alexey-dobry/medical-service/internal/pkg/postgres"
+	"github.com/alexey-dobry/medical-service/internal/pkg/redis"
+	"github.com/alexey-dobry/medical-service/internal/pkg/relay"
 	"github.com/alexey-dobry/medical-service/internal/pkg/validator"
-	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/repository/blacklist"
-	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/repository/credentials"
-	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/server/grpc"
-	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/server/rest"
+	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/transport/rest"
 	"github.com/ilyakaznacheev/cleanenv"
 )
 
@@ -24,16 +23,16 @@ type AdminConfig struct {
 }
 
 type Config struct {
-	Kafka                 kafka.Config       `yaml:"kafka"`
-	Outbox                outbox.Config      `yaml:"outbox"`
-	Logger                zap.Config         `yaml:"logger"`
-	GRPC                  grpc.Config        `yaml:"grpc"`
-	REST                  rest.Config        `yaml:"rest"`
-	CredentialsRepository credentials.Config `yaml:"postgres"`
-	BlacklistRepository   blacklist.Config   `yaml:"redis"`
-	JWT                   jwt.Config         `yaml:"jwt"`
-	Admin                 AdminConfig        `yaml:"-"`
-	ShutdownTimeout       time.Duration      `yaml:"shutdown_timeout" env-default:"8s"`
+	Producer    kafka.ProducerConfig `yaml:"producer"`
+	Consumer    kafka.ConsumerConfig `yaml:"consumer"`
+	OutboxRelay relay.Config         `yaml:"outbox"`
+	Logger      zap.Config           `yaml:"logger"`
+	Rest        rest.Config          `yaml:"rest"`
+	Redis       redis.Config         `yaml:"redis"`
+	Postgres    postgres.Config      `yaml:"postgres"`
+	JWT         jwt.Config           `yaml:"jwt"`
+
+	ShutdownTimeout time.Duration `yaml:"shutdown_timeout" env-default:"8s"`
 }
 
 func MustLoad() Config {
