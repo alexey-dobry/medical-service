@@ -18,7 +18,7 @@ type Credentials interface {
 
 	GetOneByMail(ctx context.Context, email string) (model.Credentials, error)
 
-	GetOneByID(ctx context.Context, userID string) (model.Credentials, error)
+	GetOneByUserID(ctx context.Context, userID string) (model.Credentials, error)
 
 	Delete(ctx context.Context, id string) error
 }
