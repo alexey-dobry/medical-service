@@ -5,21 +5,23 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"os"
-	"os/signal"
-	"syscall"
 	"time"
 
 	"github.com/alexey-dobry/medical-service/internal/pkg/health"
 	"github.com/alexey-dobry/medical-service/internal/pkg/jwt"
+	"github.com/alexey-dobry/medical-service/internal/pkg/kafka"
 	"github.com/alexey-dobry/medical-service/internal/pkg/logger"
 	"github.com/alexey-dobry/medical-service/internal/pkg/logger/zap"
+	"github.com/alexey-dobry/medical-service/internal/pkg/postgres"
+	"github.com/alexey-dobry/medical-service/internal/pkg/redis"
+	"github.com/alexey-dobry/medical-service/internal/pkg/relay"
 	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/config"
-	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/repository/blacklist"
-	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/repository/credentials"
-	authrpc "github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/server/grpc"
-	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/server/rest"
-	"google.golang.org/grpc"
+	postgres_repository "github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/repository/postgres"
+	redis_repository "github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/repository/redis"
+	kafka_handler "github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/transport/kafka"
+	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/transport/rest"
+	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/transport/rest/middleware"
+	"github.com/alexey-dobry/medical-service/internal/services/auth_service/internal/usecase"
 )
 
 type App interface {
@@ -31,15 +33,10 @@ type closer struct {
 	fn   func() error
 }
 
-func (a *app) onShutdown(name string, fn func() error) {
-	a.closers = append(a.closers, closer{name: name, fn: fn})
-}
-
 type app struct {
-	GRPCServer        *grpc.Server
-	RESTServer        *rest.RESTServer
-	GRPCServerAddress string
-	RESTServerAddress string
+	rest          *rest.Server
+	kafkaConsumer *kafka.Consumer
+	relay         *relay.Relay
 
 	health  *health.Checker
 	closers []closer
@@ -48,89 +45,91 @@ type app struct {
 	shutdownTimeout time.Duration
 }
 
-func New(cfg config.Config) App {
-	var a app
-	var err error
-
-	a.logger = zap.NewLogger(cfg.Logger).WithFields("layer", "app")
-
-	a.GRPCServerAddress = fmt.Sprintf(":%d", cfg.GRPC.Port)
-	a.RESTServerAddress = fmt.Sprintf(":%d", cfg.REST.Port)
-	a.shutdownTimeout = cfg.ShutdownTimeout
-
-	pg, err := connectToPostgres(cfg.CredentialsRepository, a.logger)
-	if err != nil {
-		a.logger.Fatalf("Failed to connect to postgres: %s", err)
-	}
-	a.onShutdown("postgres", func() error { pg.Close(); return nil })
-
-	rd, err := connectToRedis(cfg.BlacklistRepository, a.logger)
-	if err != nil {
-		a.logger.Fatalf("Failed to connect to redis: %s", err)
-	}
-	a.onShutdown("redis", func() error { rd.Close(); return nil })
-
-	a.health = health.New(2*time.Second,
-		health.Check{Name: "postgres", Critical: true, Fn: pg.Ping},
-		health.Check{Name: "redis", Critical: true, Fn: rd.Ping},
+func New(cfg config.Config) *app {
+	var (
+		err error
 	)
 
-	a.health.SetReady(true)
+	logger := zap.NewLogger(cfg.Logger).WithFields("layer", "app")
 
-	credentialsRepo := credentials.NewCredentialsRepository(pg)
-	blacklistRepo := blacklist.NewBlacklistRepository(rd)
+	closers := make([]closer, 0)
 
-	bootstrapCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	created, err := ensureAdmin(bootstrapCtx, credentialsRepo, cfg.Admin)
-	cancel()
+	pg, err := postgres.New(cfg.Postgres)
 	if err != nil {
-		a.logger.Fatalf("Failed to bootstrap admin: %s", err)
+		logger.Fatalf("Failed to connect to postgres: %s", err)
 	}
-	if created {
-		a.logger.Infof("Admin account %s created", cfg.Admin.Email)
-	}
+	closers = append(closers, closer{"postgres", func() error { pg.Close(); return nil }})
 
-	jwtHandler, err := jwt.New(cfg.JWT)
+	rd, err := redis.New(cfg.Redis)
 	if err != nil {
-		a.logger.Fatalf("Failed to create jwt handler: %s", err)
+		logger.Fatalf("Failed to connect to redis: %w", err)
+	}
+	closers = append(closers, closer{"redis", func() error { rd.Close(); return nil }})
+
+	txManager := postgres_repository.NewTxManager(pg)
+	credentialsRepo := postgres_repository.NewCredentialsRepository(txManager)
+	inboxRepo := postgres_repository.NewInboxRepository(txManager)
+	blacklistRepo := redis_repository.NewBlacklistRepository(rd)
+
+	jwtSigner, err := jwt.NewSigner(cfg.JWT)
+	if err != nil {
+		logger.Fatalf("Failed to initialize jwt signer: %w", err)
 	}
 
-	a.GRPCServer = authrpc.New(a.logger, credentialsRepo, blacklistRepo, jwtHandler)
-	a.RESTServer = rest.New(a.logger, credentialsRepo, blacklistRepo, jwtHandler, a.health, cfg.REST)
+	auth := usecase.NewAuth(credentialsRepo, blacklistRepo, jwtSigner)
+	credentials := usecase.NewCredentials(txManager, inboxRepo, credentialsRepo)
 
-	a.logger.Info("app was built")
-	return &a
+	kafkaHandler := kafka_handler.New(credentials, logger)
+
+	kafkaConsumer, err := kafka.NewConsumer(cfg.Consumer, []string{"auth"}, kafkaHandler.Handle, logger)
+	if err != nil {
+		logger.Fatalf("Failed to create kafka consumer instance: %w", err)
+	}
+	closers = append(closers, closer{"kafka_consumer", func() error { kafkaConsumer.Close(); return nil }})
+
+	kafkaProducer, err := kafka.NewProducer(cfg.Producer)
+	if err != nil {
+		logger.Fatalf("Failed to create kafka producer instance: %w", err)
+	}
+	closers = append(closers, closer{"kafka_producer", func() error { kafkaProducer.Close(); return nil }})
+
+	health := health.New(2*time.Second,
+		health.Check{Name: "postgres", Critical: true, Fn: pg.Ping},
+		health.Check{Name: "elasticsearch", Critical: true, Fn: pg.Ping},
+	)
+
+	health.SetReady(true)
+
+	authMiddleware := middleware.NewValidator(jwtSigner, blacklistRepo.IsRefreshTokenBlacklisted)
+
+	restServer := rest.New(logger, auth, authMiddleware, health, cfg.Rest)
+
+	relay := relay.NewRelay(pg, kafkaProducer, cfg.OutboxRelay, logger)
+
+	logger.Info("app was built")
+
+	return &app{
+		rest:            restServer,
+		kafkaConsumer:   kafkaConsumer,
+		relay:           relay,
+		health:          health,
+		closers:         closers,
+		logger:          logger,
+		shutdownTimeout: cfg.ShutdownTimeout,
+	}
 }
 
 func (a *app) Run(ctx context.Context) error {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
-
-	grpcListener, err := net.Listen("tcp", a.GRPCServerAddress)
+	restListener, err := net.Listen("tcp", a.rest.GetAddress())
 	if err != nil {
-		a.logger.Fatal(err)
+		return fmt.Errorf("listen REST %s: %w", a.rest.GetAddress(), err)
 	}
 
-	restListener, err := net.Listen("tcp", a.RESTServerAddress)
-	if err != nil {
-		a.logger.Fatal(err)
-	}
-
-	serveErr := make(chan error, 2)
+	serveErr := make(chan error, 1)
 
 	go func() {
-		a.logger.Infof("Starting gRPC server at address %s...", a.GRPCServerAddress)
-		if err := a.GRPCServer.Serve(grpcListener); err != nil {
-			serveErr <- fmt.Errorf("gRPC server: %w", err)
-		}
-	}()
-
-	go func() {
-		a.logger.Infof("Starting REST server at address %s...", a.RESTServerAddress)
-		if err := a.RESTServer.Listener(restListener); err != nil {
+		a.logger.Infof("Starting REST server at address %s...", a.rest.GetAddress())
+		if err := a.rest.Listener(restListener); err != nil {
 			serveErr <- fmt.Errorf("REST server: %w", err)
 		}
 	}()
