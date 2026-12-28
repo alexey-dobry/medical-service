@@ -12,8 +12,6 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-const minPasswordLength = 8
-
 func (s *Server) handleCreatePatientProfile() fiber.Handler {
 	type registerRequest struct {
 		FirstName  string `json:"name"`
@@ -111,7 +109,10 @@ func (s *Server) handleCreateDoctor() fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		var req *createDoctorRequest
 		form, err := c.MultipartForm()
-
+		if err != nil {
+			s.logger.Errorf("Failed to read multipart form data: %w", err)
+			return c.SendStatus(fiber.StatusInternalServerError)
+		}
 		data := form.Value["data"]
 		if len(data) != 1 || json.Unmarshal([]byte(data[0]), &req) != nil {
 			return errorJSON(c, fiber.StatusBadRequest, "'data' form field must contain valid JSON")
@@ -285,7 +286,6 @@ func (s *Server) handleSearchDoctors() fiber.Handler {
 
 		doctors := make([]doctorPreview, len(ds))
 		for _, doctor := range ds {
-			profilePictureURL := "some_default_path"
 			profilePictureURL, err := s.photo.GetPresignedURL(c.UserContext(), doctor.ID)
 			if err != nil {
 				s.logger.Errorf("Failed to generate presigned url for profile picture: %w", err)
@@ -330,8 +330,7 @@ func (s *Server) handleGetDoctorCard() fiber.Handler {
 			return errorJSON(c, fiber.StatusInternalServerError, "Failed to get doctor card")
 		}
 
-		profilePictureURL := "some_default_path"
-		profilePictureURL, err = s.photo.GetPresignedURL(c.UserContext(), doctorID)
+		profilePictureURL, err := s.photo.GetPresignedURL(c.UserContext(), doctorID)
 		if err != nil {
 			s.logger.Errorf("Failed to generate presigned url for profile picture: %w", err)
 		}

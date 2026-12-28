@@ -14,11 +14,11 @@ func (a *app) shutdown(ctx context.Context) error {
 	var errs []error
 
 	if err := a.rest.Shutdown(ctx); err != nil {
-		errs = append(errs, fmt.Errorf("REST shutdown: %w", err))
+		errs = append(errs, fmt.Errorf("rest shutdown: %w", err))
 	}
 
 	if err := a.relay.Stop(ctx); err != nil {
-		errs = append(errs, fmt.Errorf("Outbox relay shutdown: %w", err))
+		errs = append(errs, fmt.Errorf("outbox relay shutdown: %w", err))
 	}
 
 	for i := len(a.closers) - 1; i >= 0; i-- {

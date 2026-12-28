@@ -126,6 +126,9 @@ func (r *Registration) RegisterPatient(ctx context.Context, req PatientRegistrat
 
 		return nil
 	})
+	if err != nil {
+		return err
+	}
 
 	return nil
 }
@@ -232,6 +235,9 @@ func (r *Registration) RegisterDoctor(ctx context.Context, req DoctorRegistratio
 
 		return nil
 	})
+	if err != nil {
+		return err
+	}
 
 	if err := r.searchRepo.AddDoctor(ctx, model.DoctorSearchParams{
 		ID:         userID,

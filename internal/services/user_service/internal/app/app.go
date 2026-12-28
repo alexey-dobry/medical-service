@@ -70,7 +70,7 @@ func New(cfg config.Config) *app {
 	if err != nil {
 		logger.Fatalf("Failed to connect to elasticsearch: %s", err)
 	}
-	closers = append(closers, closer{"elasticsearch", func() error { el.Close(); return nil }})
+	closers = append(closers, closer{"elasticsearch", func() error { _ = el.Close(); return nil }})
 
 	txManager := postgres_repository.NewTxManager(pg)
 	userRepo := postgres_repository.NewUserRepository(txManager, logger)
@@ -139,21 +139,21 @@ func (a *app) Run(ctx context.Context) error {
 	go func() {
 		a.logger.Infof("Starting REST server at address %s...", a.rest.GetAddress())
 		if err := a.rest.Run(ctx, restListener); err != nil {
-			serveErr <- fmt.Errorf("REST server: %w", err)
+			serveErr <- fmt.Errorf("rest server: %w", err)
 		}
 	}()
 
 	go func() {
 		a.logger.Info("Starting kafka consumer")
 		if err := a.kafkaConsumer.Run(ctx); err != nil {
-			serveErr <- fmt.Errorf("Kafka consumer: %w", err)
+			serveErr <- fmt.Errorf("kafka consumer: %w", err)
 		}
 	}()
 
 	go func() {
 		a.logger.Info("Starting outbox relay")
 		if err := a.relay.Run(ctx); err != nil {
-			serveErr <- fmt.Errorf("Outbox relay: %w", err)
+			serveErr <- fmt.Errorf("outbox relay: %w", err)
 		}
 	}()
 

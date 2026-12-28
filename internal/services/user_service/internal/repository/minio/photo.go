@@ -2,6 +2,7 @@ package minio
 
 import (
 	"context"
+	"fmt"
 	"io"
 
 	"github.com/alexey-dobry/medical-service/internal/services/user_service/internal/domain/model"
@@ -89,10 +90,12 @@ func (r *Repository) Move(ctx context.Context, src, dst string) error {
 		minio.CopySrcOptions{Bucket: r.bucket, Object: src},
 	)
 	if err != nil {
-		return nil
+		return fmt.Errorf("copy object: %w", err)
 	}
 
-	r.db.RemoveObject(ctx, r.bucket, src, minio.RemoveObjectOptions{})
+	if err := r.db.RemoveObject(ctx, r.bucket, src, minio.RemoveObjectOptions{}); err != nil {
+		return fmt.Errorf("remove object: %w", err)
+	}
 
 	return nil
 }

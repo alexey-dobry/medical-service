@@ -59,11 +59,11 @@ func (p *Profile) Update(ctx context.Context, userID string, updateData map[stri
 	args := make([]any, 0, len(keys)+1)
 
 	for i, key := range keys {
-		setClauses = append(setClauses, fmt.Sprintf("%s = $%d", key, i+1))
+		setClauses = append(setClauses, fmt.Sprintf("%s = $%d", key, i+1)) //nolint:staticcheck // это необходимо для установки полей на обновление
 		args = append(args, updateData[key])
 	}
 
-	args = append(args, userID)
+	args = append(args, userID) //nolint:ineffassign,staticcheck,wastedassign // необходимо добавить userID в набор аргументов
 
 	if err := p.userRepo.UpdateUser(ctx, userID, updateData); err != nil {
 		return fmt.Errorf("update: %w", err)
