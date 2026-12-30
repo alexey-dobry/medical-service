@@ -102,7 +102,7 @@ func New(cfg config.Config) *app {
 
 	authMiddleware := middleware.NewValidator(jwtSigner, blacklistRepo)
 
-	restServer := rest.New(logger, auth, authMiddleware, health, cfg.Rest)
+	restServer := rest.New(cfg.Rest, auth, authMiddleware, jwtSigner, health, logger)
 
 	relay := relay.NewRelay(pg, kafkaProducer, cfg.OutboxRelay, logger)
 

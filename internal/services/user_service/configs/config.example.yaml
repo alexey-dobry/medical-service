@@ -5,20 +5,15 @@
 
 shutdown_timeout: 8s
 
-grpc:
-  host: auth
-  port: 8088
-  timeout: 500ms
-
 producer:
   brokers:
     - kafka:9092
-  client_id: auth-service-producer
+  client_id: user-service-producer
 
 consumer:
   brokers:
     - kafka:9092
-  client_id: auth-service-consumer
+  client_id: user-service-consumer
   group: user
   max_attempts: 5
   delay_time: 200ms
@@ -67,3 +62,11 @@ elasticsearch:
   response_timeout: 10s
   connection_attempts: 10
   connection_retry_timeout: 2s
+
+verifier_config:
+  key_ttl: 15m
+  min_fetch_interval: 12h
+
+jwks:
+  url: http://auth-service:8080/.well-known/jwks.json
+  timeout: 5s

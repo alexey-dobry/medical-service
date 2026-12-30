@@ -12,4 +12,8 @@ func (s *Server) initRoutes() {
 		return ctx.JSON(fiber.Map{"status": "ok"})
 	})
 	s.fiberApp.Get("/readyz", s.handleReadinessCheck())
+	s.fiberApp.Get("/.well-known/jwks.json", func(c *fiber.Ctx) error {
+		c.Set("Cache-Control", "public, max-age=300")
+		return c.JSON(s.jwtSigner.JWKS())
+	})
 }

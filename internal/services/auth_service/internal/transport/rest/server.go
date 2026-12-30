@@ -23,17 +23,20 @@ type Server struct {
 	auth          *usecase.Auth
 	middleware    *middleware.Auth
 	healthChecker *health.Checker
+	jwtSigner     *jwt.Signer
 
 	secureCookies bool
 	address       string
 }
 
 func New(
-	logger logger.Logger,
+	cfg Config,
+
 	auth *usecase.Auth,
 	middleware *middleware.Auth,
+	jwtSigner *jwt.Signer,
 	health *health.Checker,
-	cfg Config,
+	logger logger.Logger,
 ) *Server {
 	fiberApp := fiber.New(fiber.Config{
 		ReadTimeout:  cfg.ReadTimeout,
@@ -47,6 +50,7 @@ func New(
 		logger:        logger.WithFields("layer", "rest server"),
 		auth:          auth,
 		middleware:    middleware,
+		jwtSigner:     jwtSigner,
 		healthChecker: health,
 		secureCookies: !cfg.InsecureCookies,
 	}
