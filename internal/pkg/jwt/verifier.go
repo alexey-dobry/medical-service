@@ -12,8 +12,8 @@ import (
 )
 
 type VerifierConfig struct {
-	KeyTTL           time.Duration
-	MinFetchInterval time.Duration
+	KeyTTL           time.Duration `yaml:"key_ttl"`
+	MinFetchInterval time.Duration `yaml:"min_fetch_interval"`
 
 	Now func() time.Time
 }
